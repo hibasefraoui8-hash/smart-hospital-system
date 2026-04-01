@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patients - Espace Utilisateur</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        body[dir="rtl"] {
+            direction: rtl;
+        }
+
+        body[dir="rtl"] .sidebar {
+            left: auto;
+            right: 0;
+        }
+
+        body[dir="rtl"] .main-content {
+            margin-left: 0;
+            margin-right: 250px;
+        }
+
+        body[dir="rtl"] .sidebar.collapsed ~ .main-content {
+            margin-right: 70px;
+            margin-left: 0;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, #2563eb, #1e40af);
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+            padding: 15px 0;
+        }
+
+        .logo {
+            font-size: 36px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .logo {
+            font-size: 28px;
+            margin-bottom: 0;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: bold;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .logo-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            margin: 5px 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        body[dir="rtl"] .nav-link:hover,
+        body[dir="rtl"] .nav-link.active {
+            border-left: none;
+            border-right: 4px solid white;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 15px 20px;
+            justify-content: center;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left: 4px solid white;
+        }
+
+        .sidebar.collapsed .nav-link:hover,
+        .sidebar.collapsed .nav-link.active {
+            border-left: none;
+            border-right: 4px solid white;
+        }
+
+        .nav-icon {
+            margin-right: 15px;
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        body[dir="rtl"] .nav-icon {
+            margin-right: 0;
+            margin-left: 15px;
+        }
+
+        .sidebar.collapsed .nav-icon {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        body[dir="rtl"] .sidebar.collapsed .nav-icon {
+            margin-left: 0;
+        }
+
+        .nav-text {
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            transition: margin-left 0.3s;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: 70px;
+            width: calc(100% - 70px);
+        }
+
+        /* Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            color: #1e293b;
+        }
+
+        /* Bouton Hamburger */
+        .hamburger-btn {
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            font-size: 20px;
+            color: #2563eb;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+        }
+
+        .hamburger-btn:hover {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        /* Boutons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .btn-language {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 6px rgba(139, 92, 246, 0.2);
+        }
+
+        .btn-language:hover {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Section Liste des Patients */
+        .patients-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .section-title {
+            font-size: 22px;
+            color: #1e293b;
+        }
+
+        /* Barre de recherche */
+        .search-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #searchInput {
+            padding: 10px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            width: 300px;
+            font-size: 16px;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        #clearSearch {
+            padding: 10px 15px;
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        #clearSearch:hover {
+            background: #e2e8f0;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        .data-table th {
+            background: #f8fafc;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        body[dir="rtl"] .data-table th {
+            text-align: right;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        body[dir="rtl"] .data-table td {
+            text-align: right;
+        }
+
+        .data-table tr:hover {
+            background: #f1f5f9;
+        }
+
+        /* Style pour le téléphone */
+        .phone-number {
+            font-family: monospace;
+            background: #f8fafc;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        /* Badge de service */
+        .service-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .badge-cardio { background: #fee2e2; color: #dc2626; }
+        .badge-pediatrie { background: #dbeafe; color: #1d4ed8; }
+        .badge-chirurgie { background: #dcfce7; color: #16a34a; }
+        .badge-urgences { background: #fef3c7; color: #d97706; }
+        .badge-maternite { background: #fce7f3; color: #db2777; }
+        .badge-neuro { background: #e0e7ff; color: #4f46e5; }
+
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 20px;
+        }
+
+        .pagination-btn {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .pagination-btn:hover:not(.disabled) {
+            background: #f1f5f9;
+            border-color: #2563eb;
+        }
+
+        .pagination-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .pagination-btn.disabled {
+            background: #f8fafc;
+            color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        /* Section Rendez-vous */
+        .appointment-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-top: 30px;
+        }
+
+        .appointment-section h2 {
+            font-size: 24px;
+            color: #1e293b;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .appointment-section h2 i {
+            color: #10b981;
+        }
+
+        /* Formulaire Rendez-vous */
+        .appointment-form {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 0;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Boutons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .btn-primary {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0da271;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        body[dir="rtl"] .form-actions {
+            justify-content: flex-start;
+        }
+
+        /* Overlay pour la sidebar */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        /* Messages d'alerte */
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-info {
+            background: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid #2563eb;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            border-left: 4px solid #10b981;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #dc2626;
+            border-left: 4px solid #ef4444;
+        }
+
+        /* Media Queries */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            body[dir="rtl"] .sidebar {
+                transform: translateX(100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+                width: 250px;
+            }
+            
+            body[dir="rtl"] .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                width: 100% !important;
+            }
+            
+            .hamburger-btn {
+                display: flex;
+            }
+            
+            .search-container {
+                width: 100%;
+            }
+            
+            #searchInput {
+                width: 100%;
+            }
+            
+            .overlay.active {
+                display: block;
+            }
+            
+            .appointment-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 15px;
+            }
+            
+            .header-left {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .section-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .appointment-form {
+                grid-template-columns: 1fr;
+            }
+            
+            .appointment-section {
+                padding: 20px;
+            }
+            
+            .patients-section {
+                padding: 20px;
+            }
+            
+            .form-actions {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 20px;
+            }
+            
+            .page-title {
+                font-size: 24px;
+            }
+            
+            .section-title {
+                font-size: 20px;
+            }
+            
+            .btn {
+                padding: 10px 15px;
+                font-size: 14px;
+            }
+            
+            .data-table th, 
+            .data-table td {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar collapsed" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-hospital"></i>
+                </div>
+                <div class="logo-text" id="logoText">HôpitalCare</div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                <a href="dashboard_user.html" class="nav-link">
+                    <i class="fas fa-tachometer-alt nav-icon"></i>
+                    <span class="nav-text" id="navDashboard">Tableau de bord</span>
+                </a>
+            </li>
+
+                <li class="nav-item">
+                    <a href="patientus.html" class="nav-link active">
+                        <i class="fas fa-user-injured nav-icon"></i>
+                        <span class="nav-text" id="navPatients">Patients</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="medecinuser.html" class="nav-link">
+                        <i class="fas fa-user-md nav-icon"></i>
+                        <span class="nav-text" id="navMedecins">Médecins</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="rendez-vous-user.html" class="nav-link">
+                        <i class="fas fa-calendar-check nav-icon"></i>
+                        <span class="nav-text" id="navRendezVous">Mes Rendez-vous</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="urgence_user.html" class="nav-link">
+                        <i class="fas fa-ambulance nav-icon"></i>
+                        <span class="nav-text" id="navUrgences">Urgences</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="rapport_user.html" class="nav-link">
+                        <i class="fas fa-chart-bar nav-icon"></i>
+                        <span class="nav-text" id="navRapports">Rapports</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Overlay -->
+        <div class="overlay" id="overlay"></div>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Page Header -->
+            <div class="page-header">
+                <div class="header-left">
+                    <button class="hamburger-btn" id="hamburgerBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="page-title" id="pageTitle">Gestion des Patients</h1>
+                </div>
+                <button class="btn btn-language" id="toggleLanguageBtn">
+                    <i class="fas fa-language"></i> <span id="languageText">العربية</span>
+                </button>
+            </div>
+
+            <!-- Message d'information -->
+            <div class="alert alert-info" id="infoAlert">
+                <i class="fas fa-info-circle"></i>
+                <span id="infoText">Visualisation des patients enregistrés. Vous pouvez prendre rendez-vous pour un patient.</span>
+            </div>
+
+            <!-- Section Liste des Patients -->
+            <section class="patients-section">
+                <div class="section-header">
+                    <h2 class="section-title" id="listTitle">Liste des Patients</h2>
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Rechercher un patient...">
+                        <button id="clearSearch" class="btn">
+                            <i class="fas fa-times"></i> <span id="clearText">Effacer</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table" id="patientsTable">
+                        <thead>
+                            <tr>
+                                <th id="tableId">ID</th>
+                                <th id="tableNom">Nom</th>
+                                <th id="tablePrenom">Prénom</th>
+                                <th id="tableAge">Âge</th>
+                                <th id="tableGenre">Genre</th>
+                                <th id="tableTelephone">Téléphone</th>
+                                <th id="tableService">Service</th>
+                                <th id="tableAdmission">Date Admission</th>
+                            </tr>
+                        </thead>
+                        <tbody id="patientsTableBody">
+                            <!-- Les patients seront insérés ici par JavaScript -->
+                        </tbody>
+                    </table>
+                    
+                    <div class="pagination-container" id="paginationContainer">
+                        <!-- Pagination sera générée par JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section Rendez-vous -->
+            <section class="appointment-section">
+                <h2 id="appointmentTitle"><i class="fas fa-calendar-plus"></i> Prendre un Rendez-vous</h2>
+                <form class="appointment-form" id="appointmentForm">
+                    <div class="form-group">
+                        <label for="patientSelect" id="labelPatient">Patient *</label>
+                        <select id="patientSelect" required>
+                            <option value="">Sélectionner un patient</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="doctorSelect" id="labelDoctor">Médecin *</label>
+                        <select id="doctorSelect" required>
+                            <option value="">Sélectionner un médecin</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="appointmentDate" id="labelDate">Date *</label>
+                        <input type="date" id="appointmentDate" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="appointmentTime" id="labelTime">Heure *</label>
+                        <select id="appointmentTime" required>
+                            <option value="">Sélectionner une heure</option>
+                            <option value="08:00">08:00</option>
+                            <option value="09:00">09:00</option>
+                            <option value="10:00">10:00</option>
+                            <option value="11:00">11:00</option>
+                            <option value="14:00">14:00</option>
+                            <option value="15:00">15:00</option>
+                            <option value="16:00">16:00</option>
+                            <option value="17:00">17:00</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group full-width">
+                        <label for="appointmentReason" id="labelReason">Motif de consultation *</label>
+                        <textarea id="appointmentReason" placeholder="Décrivez brièvement le motif de votre rendez-vous..." required></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="reset" class="btn" id="cancelBtn">
+                            <i class="fas fa-times"></i> <span id="cancelText">Annuler</span>
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <i class="fas fa-calendar-check"></i> <span id="submitText">Prendre Rendez-vous</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Traductions
+        const translations = {
+            fr: {
+                // Interface
+                pageTitle: "Gestion des Patients",
+                listTitle: "Liste des Patients",
+                appointmentTitle: "Prendre un Rendez-vous",
+                infoText: "Visualisation des patients enregistrés. Vous pouvez prendre rendez-vous pour un patient.",
+                
+                // Boutons
+                languageText: "العربية",
+                clearText: "Effacer",
+                cancelText: "Annuler",
+                submitText: "Prendre Rendez-vous",
+                
+                // Labels
+                labelPatient: "Patient *",
+                labelDoctor: "Médecin *",
+                labelDate: "Date *",
+                labelTime: "Heure *",
+                labelReason: "Motif de consultation *",
+                
+                // Tableau
+                tableId: "ID",
+                tableNom: "Nom",
+                tablePrenom: "Prénom",
+                tableAge: "Âge",
+                tableGenre: "Genre",
+                tableTelephone: "Téléphone",
+                tableService: "Service",
+                tableAdmission: "Date Admission",
+                
+                // Placeholders
+                placeholderSearch: "Rechercher un patient...",
+                placeholderReason: "Décrivez brièvement le motif de votre rendez-vous...",
+                
+                // Options
+                optionSelectPatient: "Sélectionner un patient",
+                optionSelectDoctor: "Sélectionner un médecin",
+                optionSelectTime: "Sélectionner une heure",
+                
+                // Sidebar
+                logoText: "HôpitalCare",
+                navDashboard: "Tableau de bord",
+                navPatients: "Patients",
+                navMedecins: "Médecins",
+                navRendezVous: "Mes Rendez-vous",
+                navUrgences: "Urgences",
+                navRapports: "Rapports",
+                
+                // Messages
+                successMessage: "Rendez-vous confirmé ! {patient} avec {doctor} le {date} à {time}",
+                errorFillFields: "Veuillez remplir tous les champs obligatoires.",
+                errorDoctorUnavailable: "Ce médecin n'est pas disponible actuellement. Veuillez en choisir un autre.",
+                
+                // Services
+                cardiologie: "Cardiologie",
+                pediatrie: "Pédiatrie",
+                chirurgie: "Chirurgie",
+                urgences: "Urgences",
+                maternite: "Maternité",
+                neurologie: "Neurologie",
+                
+                // Genre
+                masculin: "Masculin",
+                feminin: "Féminin",
+                
+                // Disponibilité
+                disponible: "✅ Disponible",
+                nonDisponible: "❌ Non disponible"
+            },
+            ar: {
+                // Interface
+                pageTitle: "إدارة المرضى",
+                listTitle: "قائمة المرضى",
+                appointmentTitle: "حجز موعد",
+                infoText: "عرض المرضى المسجلين. يمكنك حجز موعد لمريض.",
+                
+                // Boutons
+                languageText: "Français",
+                clearText: "مسح",
+                cancelText: "إلغاء",
+                submitText: "حجز موعد",
+                
+                // Labels
+                labelPatient: "المريض *",
+                labelDoctor: "الطبيب *",
+                labelDate: "التاريخ *",
+                labelTime: "الوقت *",
+                labelReason: "سبب الاستشارة *",
+                
+                // Tableau
+                tableId: "المعرف",
+                tableNom: "الاسم",
+                tablePrenom: "الاسم الأول",
+                tableAge: "العمر",
+                tableGenre: "الجنس",
+                tableTelephone: "الهاتف",
+                tableService: "القسم",
+                tableAdmission: "تاريخ الدخول",
+                
+                // Placeholders
+                placeholderSearch: "البحث عن مريض...",
+                placeholderReason: "صف بإيجاز سبب موعدك...",
+                
+                // Options
+                optionSelectPatient: "اختر مريضاً",
+                optionSelectDoctor: "اختر طبيباً",
+                optionSelectTime: "اختر وقتاً",
+                
+                // Sidebar
+                logoText: "مستشفى كير",
+                navDashboard: "لوحة القيادة",
+                navPatients: "المرضى",
+                navMedecins: "الأطباء",
+                navRendezVous: "مواعيدي",
+                navUrgences: "الطوارئ",
+                navRapports: "التقارير",
+                
+                // Messages
+                successMessage: "تم تأكيد الموعد! {patient} مع {doctor} في {date} الساعة {time}",
+                errorFillFields: "يرجى ملء جميع الحقول الإلزامية.",
+                errorDoctorUnavailable: "هذا الطبيب غير متاح حالياً. يرجى اختيار طبيب آخر.",
+                
+                // Services
+                cardiologie: "طب القلب",
+                pediatrie: "طب الأطفال",
+                chirurgie: "جراحة",
+                urgences: "الطوارئ",
+                maternite: "الولادة",
+                neurologie: "طب الأعصاب",
+                
+                // Genre
+                masculin: "ذكر",
+                feminin: "أنثى",
+                
+                // Disponibilité
+                disponible: "✅ متاح",
+                nonDisponible: "❌ غير متاح"
+            }
+        };
+
+        // Données des patients
+        const samplePatients = [
+            { id: 1, nom: "EL ALAOUI", prenom: "Fatima", age: 45, genre: "F", telephone: "0612345678", service: "Cardiologie", dateAdmission: "2024-01-02" },
+            { id: 2, nom: "BENNOUNA", prenom: "Karim", age: 32, genre: "M", telephone: "0623456789", service: "Chirurgie", dateAdmission: "2024-01-05" },
+            { id: 3, nom: "CHRAIBI", prenom: "Laila", age: 28, genre: "F", telephone: "0634567890", service: "Pédiatrie", dateAdmission: "2024-01-10" },
+            { id: 4, nom: "KADIRI", prenom: "Ahmed", age: 67, genre: "M", telephone: "0645678901", service: "Neurologie", dateAdmission: "2024-01-12" },
+            { id: 5, nom: "RAHMOUNI", prenom: "Amina", age: 25, genre: "F", telephone: "0656789012", service: "Maternité", dateAdmission: "2024-01-15" },
+            { id: 6, nom: "ESSADEK", prenom: "Youssef", age: 40, genre: "M", telephone: "0667890123", service: "Urgences", dateAdmission: "2024-01-18" },
+            { id: 7, nom: "BELARBI", prenom: "Nadia", age: 22, genre: "F", telephone: "0678901234", service: "Pédiatrie", dateAdmission: "2024-01-20" },
+            { id: 8, nom: "AMIROUCHE", prenom: "Mehdi", age: 60, genre: "M", telephone: "0689012345", service: "Cardiologie", dateAdmission: "2024-01-23" },
+            { id: 9, nom: "ZERHOUNI", prenom: "Sara", age: 35, genre: "F", telephone: "0690123456", service: "Neurologie", dateAdmission: "2024-01-25" },
+            { id: 10, nom: "LAMRANI", prenom: "Omar", age: 50, genre: "M", telephone: "0611223344", service: "Chirurgie", dateAdmission: "2024-01-28" },
+            { id: 11, nom: "BOUCHRA", prenom: "Houda", age: 29, genre: "F", telephone: "0612334455", service: "Maternité", dateAdmission: "2024-02-01" },
+            { id: 12, nom: "CHAKIR", prenom: "Hamid", age: 44, genre: "M", telephone: "0613445566", service: "Cardiologie", dateAdmission: "2024-02-05" },
+            { id: 13, nom: "DAOUDI", prenom: "Salma", age: 31, genre: "F", telephone: "0614556677", service: "Pédiatrie", dateAdmission: "2024-02-08" },
+            { id: 14, nom: "EL FASSI", prenom: "Rachid", age: 38, genre: "M", telephone: "0615667788", service: "Urgences", dateAdmission: "2024-02-10" },
+            { id: 15, nom: "GHAZI", prenom: "Noura", age: 26, genre: "F", telephone: "0616778899", service: "Neurologie", dateAdmission: "2024-02-12" }
+        ];
+
+        // Données des médecins
+        const medecinsMarocains = [
+            { 
+                id: 1,
+                nom: "EL ALAOUI", 
+                prenom: "Fatima", 
+                email: "f.elaalaoui@hopital.fr",
+                specialite: "Cardiologie", 
+                telephone: "0612345678", 
+                disponibilite: "O"
+            },
+            { 
+                id: 2,
+                nom: "BENNOUNA", 
+                prenom: "Karim", 
+                email: "k.bennouna@hopital.fr",
+                specialite: "Chirurgie", 
+                telephone: "0623456789", 
+                disponibilite: "N"
+            },
+            { 
+                id: 3,
+                nom: "CHRAIBI", 
+                prenom: "Laila", 
+                email: "l.chraibi@hopital.fr",
+                specialite: "Pédiatrie", 
+                telephone: "0634567890", 
+                disponibilite: "O"
+            },
+            { 
+                id: 4,
+                nom: "KADIRI", 
+                prenom: "Ahmed", 
+                email: "a.kadiri@hopital.fr",
+                specialite: "Neurologie", 
+                telephone: "0645678901", 
+                disponibilite: "O"
+            },
+            { 
+                id: 5,
+                nom: "RAHMOUNI", 
+                prenom: "Amina", 
+                email: "a.rahmouni@hopital.fr",
+                specialite: "Maternité", 
+                telephone: "0656789012", 
+                disponibilite: "N"
+            },
+            { 
+                id: 6,
+                nom: "ESSADEK", 
+                prenom: "Youssef", 
+                email: "y.essadek@hopital.fr",
+                specialite: "Urgences", 
+                telephone: "0667890123", 
+                disponibilite: "O"
+            }
+        ];
+
+        // État de l'application
+        let currentLang = 'fr';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const sidebar = document.getElementById('sidebar');
+            const hamburgerBtn = document.getElementById('hamburgerBtn');
+            const overlay = document.getElementById('overlay');
+            const toggleLanguageBtn = document.getElementById('toggleLanguageBtn');
+            const tableBody = document.getElementById('patientsTableBody');
+            const patientSelect = document.getElementById('patientSelect');
+            const doctorSelect = document.getElementById('doctorSelect');
+            const searchInput = document.getElementById('searchInput');
+            const clearSearch = document.getElementById('clearSearch');
+            const appointmentForm = document.getElementById('appointmentForm');
+            
+            // Initialisation
+            init();
+            
+            function init() {
+                setupEventListeners();
+                updateLanguage(currentLang);
+                renderPatientsTable(samplePatients);
+                populatePatientSelect();
+                populateDoctorSelect();
+                setupDate();
+            }
+            
+            // Configuration des événements
+            function setupEventListeners() {
+                // Sidebar
+                hamburgerBtn.addEventListener('click', () => {
+                    sidebar.classList.toggle('collapsed');
+                    overlay.classList.toggle('active');
+                });
+                
+                // Fermer sidebar en cliquant sur l'overlay
+                overlay.addEventListener('click', () => {
+                    sidebar.classList.add('collapsed');
+                    overlay.classList.remove('active');
+                });
+                
+                // Changer de langue
+                toggleLanguageBtn.addEventListener('click', toggleLanguage);
+                
+                // Gestion de la recherche
+                searchInput.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase().trim();
+                    
+                    if (searchTerm === '') {
+                        renderPatientsTable(samplePatients);
+                        return;
+                    }
+                    
+                    const filteredPatients = samplePatients.filter(patient => {
+                        return patient.nom.toLowerCase().includes(searchTerm) ||
+                               patient.prenom.toLowerCase().includes(searchTerm) ||
+                               patient.service.toLowerCase().includes(searchTerm) ||
+                               patient.telephone.includes(searchTerm);
+                    });
+                    
+                    renderPatientsTable(filteredPatients);
+                });
+                
+                // Effacer la recherche
+                clearSearch.addEventListener('click', function() {
+                    searchInput.value = '';
+                    renderPatientsTable(samplePatients);
+                });
+                
+                // Gestion du formulaire de rendez-vous
+                appointmentForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    submitAppointmentForm();
+                });
+            }
+            
+            // Changer de langue
+            function toggleLanguage() {
+                currentLang = currentLang === 'fr' ? 'ar' : 'fr';
+                updateLanguage(currentLang);
+                renderPatientsTable(samplePatients);
+                populatePatientSelect();
+                populateDoctorSelect();
+            }
+            
+            // Mettre à jour toute l'interface selon la langue
+            function updateLanguage(lang) {
+                const t = translations[lang];
+                
+                // Mettre à jour la direction
+                document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+                
+                // Titres
+                document.getElementById('pageTitle').textContent = t.pageTitle;
+                document.getElementById('listTitle').textContent = t.listTitle;
+                document.getElementById('appointmentTitle').textContent = t.appointmentTitle;
+                document.getElementById('infoText').textContent = t.infoText;
+                document.getElementById('languageText').textContent = t.languageText;
+                document.getElementById('clearText').textContent = t.clearText;
+                document.getElementById('cancelText').textContent = t.cancelText;
+                document.getElementById('submitText').textContent = t.submitText;
+                
+                // Labels
+                document.getElementById('labelPatient').textContent = t.labelPatient;
+                document.getElementById('labelDoctor').textContent = t.labelDoctor;
+                document.getElementById('labelDate').textContent = t.labelDate;
+                document.getElementById('labelTime').textContent = t.labelTime;
+                document.getElementById('labelReason').textContent = t.labelReason;
+                
+                // Tableau
+                document.getElementById('tableId').textContent = t.tableId;
+                document.getElementById('tableNom').textContent = t.tableNom;
+                document.getElementById('tablePrenom').textContent = t.tablePrenom;
+                document.getElementById('tableAge').textContent = t.tableAge;
+                document.getElementById('tableGenre').textContent = t.tableGenre;
+                document.getElementById('tableTelephone').textContent = t.tableTelephone;
+                document.getElementById('tableService').textContent = t.tableService;
+                document.getElementById('tableAdmission').textContent = t.tableAdmission;
+                
+                // Placeholders
+                searchInput.placeholder = t.placeholderSearch;
+                document.getElementById('appointmentReason').placeholder = t.placeholderReason;
+                
+                // Sidebar
+                document.getElementById('logoText').textContent = t.logoText;
+                document.getElementById('navDashboard').textContent = t.navDashboard;
+                document.getElementById('navPatients').textContent = t.navPatients;
+                document.getElementById('navMedecins').textContent = t.navMedecins;
+                document.getElementById('navRendezVous').textContent = t.navRendezVous;
+                document.getElementById('navUrgences').textContent = t.navUrgences;
+                document.getElementById('navRapports').textContent = t.navRapports;
+            }
+            
+            // Initialiser le tableau des patients
+            function renderPatientsTable(patients) {
+                tableBody.innerHTML = '';
+                
+                patients.forEach(patient => {
+                    const row = document.createElement('tr');
+                    
+                    // Déterminer la classe du badge selon le service
+                    let badgeClass = '';
+                    switch(patient.service) {
+                        case 'Cardiologie': badgeClass = 'badge-cardio'; break;
+                        case 'Pédiatrie': badgeClass = 'badge-pediatrie'; break;
+                        case 'Chirurgie': badgeClass = 'badge-chirurgie'; break;
+                        case 'Urgences': badgeClass = 'badge-urgences'; break;
+                        case 'Maternité': badgeClass = 'badge-maternite'; break;
+                        case 'Neurologie': badgeClass = 'badge-neuro'; break;
+                    }
+                    
+                    // Formater la date
+                    const date = new Date(patient.dateAdmission);
+                    const formattedDate = currentLang === 'fr' 
+                        ? date.toLocaleDateString('fr-FR')
+                        : date.toLocaleDateString('ar-AR');
+                    
+                    // Traduire le service et le genre
+                    const serviceTraduit = translations[currentLang][patient.service.toLowerCase()] || patient.service;
+                    const genreTraduit = patient.genre === 'M' 
+                        ? translations[currentLang].masculin 
+                        : translations[currentLang].feminin;
+                    
+                    row.innerHTML = `
+                        <td>${patient.id}</td>
+                        <td><strong>${patient.nom}</strong></td>
+                        <td>${patient.prenom}</td>
+                        <td>${patient.age} ${currentLang === 'fr' ? 'ans' : 'سنة'}</td>
+                        <td>${genreTraduit}</td>
+                        <td><span class="phone-number">${patient.telephone}</span></td>
+                        <td><span class="service-badge ${badgeClass}">${serviceTraduit}</span></td>
+                        <td>${formattedDate}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+            
+            // Remplir le select des patients
+            function populatePatientSelect() {
+                patientSelect.innerHTML = `<option value="">${translations[currentLang].optionSelectPatient}</option>`;
+                
+                samplePatients.forEach(patient => {
+                    const option = document.createElement('option');
+                    option.value = patient.id;
+                    const serviceTraduit = translations[currentLang][patient.service.toLowerCase()] || patient.service;
+                    option.textContent = `${patient.nom} ${patient.prenom} (${serviceTraduit})`;
+                    patientSelect.appendChild(option);
+                });
+            }
+            
+            // Remplir le select des médecins avec disponibilité
+            function populateDoctorSelect() {
+                doctorSelect.innerHTML = `<option value="">${translations[currentLang].optionSelectDoctor}</option>`;
+                
+                medecinsMarocains.forEach(medecin => {
+                    const option = document.createElement('option');
+                    option.value = medecin.id;
+                    
+                    const disponibilite = medecin.disponibilite === 'O' 
+                        ? translations[currentLang].disponible 
+                        : translations[currentLang].nonDisponible;
+                    const specialiteTraduite = translations[currentLang][medecin.specialite.toLowerCase()] || medecin.specialite;
+                    
+                    option.textContent = `Dr. ${medecin.prenom} ${medecin.nom} - ${specialiteTraduite} (${disponibilite})`;
+                    
+                    if (medecin.disponibilite === 'N') {
+                        option.disabled = true;
+                    }
+                    
+                    doctorSelect.appendChild(option);
+                });
+            }
+            
+            // Configurer la date minimale
+            function setupDate() {
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('appointmentDate').min = today;
+            }
+            
+            // Soumettre le formulaire de rendez-vous
+            function submitAppointmentForm() {
+                const patientId = patientSelect.value;
+                const doctorId = doctorSelect.value;
+                const date = document.getElementById('appointmentDate').value;
+                const time = document.getElementById('appointmentTime').value;
+                const reason = document.getElementById('appointmentReason').value;
+                
+                if (!patientId || !doctorId || !date || !time || !reason) {
+                    showAlert(translations[currentLang].errorFillFields, 'error');
+                    return;
+                }
+                
+                // Vérifier si le médecin est disponible
+                const selectedDoctor = medecinsMarocains.find(m => m.id == doctorId);
+                if (selectedDoctor.disponibilite === 'N') {
+                    showAlert(translations[currentLang].errorDoctorUnavailable, 'error');
+                    return;
+                }
+                
+                const patient = samplePatients.find(p => p.id == patientId);
+                const doctor = selectedDoctor;
+                
+                // Sauvegarder dans localStorage
+                const appointment = {
+                    id: Date.now(),
+                    patientId: patient.id,
+                    patientName: `${patient.nom} ${patient.prenom}`,
+                    doctorId: doctor.id,
+                    doctorName: `Dr. ${doctor.prenom} ${doctor.nom}`,
+                    date: date,
+                    time: time,
+                    reason: reason,
+                    createdAt: new Date().toISOString()
+                };
+                
+                // Récupérer les rendez-vous existants
+                let appointments = JSON.parse(localStorage.getItem('appointments') || '[]');
+                appointments.push(appointment);
+                localStorage.setItem('appointments', JSON.stringify(appointments));
+                
+                // Message de succès
+                const successMessage = translations[currentLang].successMessage
+                    .replace('{patient}', `${patient.nom} ${patient.prenom}`)
+                    .replace('{doctor}', `Dr. ${doctor.prenom} ${doctor.nom}`)
+                    .replace('{date}', date)
+                    .replace('{time}', time);
+                
+                showAlert(successMessage, 'success');
+                
+                // Réinitialiser le formulaire
+                appointmentForm.reset();
+            }
+            
+            // Fonction pour afficher les alertes
+            function showAlert(message, type) {
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type}`;
+                
+                let icon = 'info-circle';
+                if (type === 'success') icon = 'check-circle';
+                if (type === 'error') icon = 'exclamation-circle';
+                
+                alertDiv.innerHTML = `
+                    <i class="fas fa-${icon}"></i>
+                    <span>${message}</span>
+                `;
+                
+                // Insérer l'alerte avant la section rendez-vous
+                const appointmentSection = document.querySelector('.appointment-section');
+                appointmentSection.parentNode.insertBefore(alertDiv, appointmentSection);
+                
+                // Supprimer l'alerte après 5 secondes
+                setTimeout(() => {
+                    alertDiv.remove();
+                }, 5000);
+            }
+        });
+    </script>
+</body>
+</html>

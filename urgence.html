@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Urgences - HôpitalCare</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="urgence.js" defer></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar (la même que médecins mais avec urgences actif) -->
+        <aside class="sidebar collapsed" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-hospital"></i>
+                </div>
+                <div class="logo-text">HôpitalCare</div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="dashboard.html" class="nav-link">
+                        <i class="fas fa-tachometer-alt nav-icon"></i>
+                        <span class="nav-text">Tableau de bord</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="patients.html" class="nav-link">
+                        <i class="fas fa-user-injured nav-icon"></i>
+                        <span class="nav-text">Patients</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="medecins.html" class="nav-link">
+                        <i class="fas fa-user-md nav-icon"></i>
+                        <span class="nav-text">Médecins</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="rendez.html" class="nav-link">
+                        <i class="fas fa-calendar-check nav-icon"></i>
+                        <span class="nav-text">Rendez-vous</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="urgence.html" class="nav-link active">
+                        <i class="fas fa-ambulance nav-icon"></i>
+                        <span class="nav-text">Urgences</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="rapport.html" class="nav-link">
+                        <i class="fas fa-chart-bar nav-icon"></i>
+                        <span class="nav-text">Rapports</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Overlay -->
+        <div class="overlay" id="overlay"></div>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Page Header -->
+            <div class="page-header">
+                <div class="header-left">
+                    <button class="hamburger-btn" id="hamburgerBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="page-title">Gestion des Urgences</h1>
+                </div>
+                
+                <button class="btn btn-primary" id="addUrgenceBtn">
+                    <i class="fas fa-plus"></i> Nouveau Patient
+                </button>
+            </div>
+
+            <!-- Liste des urgences -->
+            <section class="crud-section">
+                <div class="section-header">
+                    <h2 class="section-title">Patients en Attente</h2>
+                    
+                    <div class="tri-container">
+                        <button class="btn-tri" id="triNiveau">
+                            <i class="fas fa-exclamation-triangle"></i> <span class="btn-text">Niveau</span>
+                        </button>
+                        <button class="btn-tri" id="triAttente">
+                            <i class="fas fa-clock"></i> <span class="btn-text">Attente</span>
+                        </button>
+                        <button class="btn-tri" id="triStatut">
+                            <i class="fas fa-procedures"></i> <span class="btn-text">Statut</span>
+                        </button>
+                        <button class="btn-reset" id="resetTri">
+                            <i class="fas fa-redo"></i> <span class="btn-text">Réinitialiser</span>
+                        </button>
+                    </div>
+                    
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Rechercher un patient...">
+                        <button id="clearSearch" class="btn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tableau des urgences -->
+                <div class="table-container">
+                    <table class="data-table" id="urgencesTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Patient</th>
+                                <th>Âge</th>
+                                <th>Symptômes</th>
+                                <th>Niveau</th>
+                                <th>Arrivée</th>
+                                <th>Attente</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="urgencesTableBody">
+                            <!-- Contenu dynamique -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="pagination-section">
+                    <div id="paginationInfo"></div>
+                    <div id="paginationContainer" class="pagination-container"></div>
+                </div>
+            </section>
+
+            <!-- Section des actions rapides -->
+            <section class="kpi-section">
+                <h2 class="section-title" style="margin-bottom: 20px;">Actions Rapides</h2>
+                
+                <div class="kpi-container">
+                    <div class="kpi-card">
+                        <h3 style="margin-bottom: 20px; color: #dc2626;">Assignation Médecin</h3>
+                        <div style="background: #fef2f2; padding: 20px; border-radius: 10px; border: 1px solid #fecaca;">
+                            <div class="form-group">
+                                <label for="selectUrgence" style="color: #dc2626;">Sélectionner Patient:</label>
+                                <select id="selectUrgence" class="form-select">
+                                    <option value="">Choisir un patient...</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="selectMedecin" style="color: #dc2626;">Assigner Médecin:</label>
+                                <select id="selectMedecin" class="form-select">
+                                    <option value="">Choisir un médecin...</option>
+                                </select>
+                            </div>
+                            
+                            <button class="btn btn-primary" id="btnAssigner" style="width: 100%; margin-top: 15px;">
+                                <i class="fas fa-user-md"></i> Assigner Médecin
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <h3 style="margin-bottom: 20px; color: #dc2626;">Statistiques Urgences</h3>
+                        <div id="quickStats" style="background: #fef2f2; padding: 20px; border-radius: 10px; border: 1px solid #fecaca;">
+                            <!-- Statistiques JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Modal urgence -->
+            <div class="modal" id="urgenceModal">
+                <div class="modal-content">
+                    <h2 class="modal-title" id="modalTitle">Nouveau Patient Urgent</h2>
+
+                    <form id="urgenceForm">
+                        <input type="hidden" id="urgenceId">
+
+                        <div class="form-group">
+                            <label for="urgenceNom">Nom du Patient *</label>
+                            <input type="text" id="urgenceNom" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="urgencePrenom">Prénom *</label>
+                            <input type="text" id="urgencePrenom" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="urgenceAge">Âge *</label>
+                            <input type="number" id="urgenceAge" min="0" max="120" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="urgenceSymptomes">Symptômes *</label>
+                            <textarea id="urgenceSymptomes" rows="3" required></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="urgenceNiveau">Niveau d'urgence *</label>
+                            <select id="urgenceNiveau" required>
+                                <option value="">Sélectionner</option>
+                                <option value="1">Niveau 1 - Critique (🔴)</option>
+                                <option value="2">Niveau 2 - Urgent (🟠)</option>
+                                <option value="3">Niveau 3 - Relatif (🟡)</option>
+                                <option value="4">Niveau 4 - Léger (🟢)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="urgenceStatut">Statut initial *</label>
+                            <select id="urgenceStatut" required>
+                                <option value="en attente">En attente de triage</option>
+                                <option value="triage">Triage en cours</option>
+                                <option value="consultation">En consultation</option>
+                            </select>
+                        </div>
+
+                        <div class="modal-actions">
+                            <button type="button" class="btn" id="cancelBtn">Annuler</button>
+                            <button type="submit" class="btn btn-primary">Enregistrer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <style>
+        /* STYLE URGENCES - Couleur Rouge/Orange */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #fef2f2;
+            color: #333;
+            overflow-x: hidden;
+            height: 100vh;
+            display: flex;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* Sidebar - Couleur Rouge */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, #dc2626, #b91c1c);
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(220, 38, 38, 0.2);
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+            padding: 15px 0;
+        }
+
+        .logo {
+            font-size: 36px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .logo {
+            font-size: 28px;
+            margin-bottom: 0;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: bold;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .logo-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            margin: 5px 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            transition: all 0.3s;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 15px 20px;
+            justify-content: center;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border-left: 4px solid white;
+        }
+
+        .sidebar.collapsed .nav-link:hover,
+        .sidebar.collapsed .nav-link.active {
+            border-left: none;
+            border-right: 4px solid white;
+        }
+
+        .nav-icon {
+            margin-right: 15px;
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .sidebar.collapsed .nav-icon {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        .nav-text {
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            transition: margin-left 0.3s;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: 70px;
+            width: calc(100% - 70px);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            color: #7f1d1d;
+        }
+
+        /* Bouton Hamburger */
+        .hamburger-btn {
+            background: #fef2f2;
+            border: 2px solid #fecaca;
+            font-size: 20px;
+            color: #dc2626;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+        }
+
+        .hamburger-btn:hover {
+            background: #dc2626;
+            color: white;
+            border-color: #b91c1c;
+        }
+
+        /* Boutons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: white;
+            box-shadow: 0 4px 6px rgba(220, 38, 38, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #b91c1c, #991b1b);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(220, 38, 38, 0.3);
+        }
+
+        /* Section CRUD */
+        .crud-section {
+            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.1);
+            margin-bottom: 30px;
+            border: 1px solid #fca5a5;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .section-title {
+            font-size: 22px;
+            color: #7f1d1d;
+            font-weight: 600;
+        }
+
+        /* Conteneur de tri */
+        .tri-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-tri {
+            padding: 8px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .btn-text {
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar.collapsed ~ .main-content .btn-text {
+            display: none;
+        }
+
+        .btn-tri:hover {
+            background: #fee2e2;
+        }
+
+        .btn-tri.active {
+            background: #dc2626;
+            color: white;
+            border-color: #b91c1c;
+        }
+
+        .btn-reset {
+            padding: 8px 16px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+        }
+
+        .btn-reset:hover {
+            background: #dc2626;
+        }
+
+        /* Barre de recherche */
+        .search-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        #searchInput {
+            padding: 10px 15px;
+            border: 1px solid #fca5a5;
+            border-radius: 8px;
+            width: 250px;
+            font-size: 16px;
+            background-color: #fef2f2;
+            color: #7f1d1d;
+            transition: all 0.3s;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+        }
+
+        #searchInput::placeholder {
+            color: #dc2626;
+        }
+
+        #clearSearch {
+            padding: 10px 15px;
+            background: #fef2f2;
+            color: #64748b;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #fecaca;
+        }
+
+        #clearSearch:hover {
+            background: #fee2e2;
+        }
+
+        /* Tableau */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #fca5a5;
+            background: white;
+            flex: 1;
+            margin-bottom: 20px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            position: sticky;
+            top: 0;
+        }
+
+        .data-table th {
+            padding: 20px;
+            text-align: left;
+            font-weight: 600;
+            color: #7f1d1d;
+            border-bottom: 2px solid #fca5a5;
+            font-size: 15px;
+        }
+
+        .data-table td {
+            padding: 15px;
+            border-bottom: 1px solid #fef2f2;
+            color: #57534e;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: #fef2f2;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Style pour le niveau d'urgence */
+        .urgence-niveau {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .niveau-1 { background: #dc2626; color: white; }
+        .niveau-2 { background: #f97316; color: white; }
+        .niveau-3 { background: #fbbf24; color: #7f1d1d; }
+        .niveau-4 { background: #10b981; color: white; }
+
+        /* Style pour le temps d'attente */
+        .attente-temps {
+            font-family: monospace;
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .attente-critique { background: #fee2e2; color: #dc2626; }
+        .attente-longue { background: #ffedd5; color: #f97316; }
+        .attente-normale { background: #fef3c7; color: #d97706; }
+        .attente-courte { background: #d1fae5; color: #059669; }
+
+        /* Badge de statut */
+        .statut-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            display: inline-block;
+        }
+
+        .statut-attente { background: #fef3c7; color: #92400e; }
+        .statut-triage { background: #dbeafe; color: #1e40af; }
+        .statut-consultation { background: #d1fae5; color: #065f46; }
+        .statut-examens { background: #f3e8ff; color: #6b21a8; }
+        .statut-termine { background: #dcfce7; color: #166534; }
+
+        /* Boutons d'action */
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-edit, .btn-delete, .btn-triage {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-edit {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #0da271;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
+        }
+
+        .btn-triage {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-triage:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+
+        /* Section Pagination */
+        .pagination-section {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #paginationInfo {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .pagination-container {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .pagination-btn {
+            padding: 8px 12px;
+            border: 1px solid #fecaca;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .pagination-btn:hover:not(.disabled) {
+            background: #fef2f2;
+            border-color: #dc2626;
+        }
+
+        .pagination-btn.active {
+            background: #dc2626;
+            color: white;
+            border-color: #b91c1c;
+        }
+
+        .pagination-btn.disabled {
+            background: #fef2f2;
+            color: #fca5a5;
+            cursor: not-allowed;
+        }
+
+        /* Section KPI */
+        .kpi-section {
+            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.1);
+            border: 1px solid #fca5a5;
+        }
+
+        .kpi-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 15px;
+        }
+
+        .kpi-card {
+            padding: 10px;
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #fca5a5;
+            border-radius: 8px;
+            background: white;
+            color: #7f1d1d;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .modal-title {
+            color: #7f1d1d;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom:5px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #7f1d1d;
+            font-size: 15px;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #fca5a5;
+            border-radius: 8px;
+            font-size: 16px;
+            background-color: #fef2f2;
+            color: #7f1d1d;
+            transition: all 0.3s;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        /* Overlay pour la sidebar */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        .overlay.active {
+            display: block;
+        }
+
+        /* Media Queries */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+                width: 250px;
+            }
+            
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+                padding: 20px;
+            }
+            
+            .hamburger-btn {
+                display: flex;
+            }
+            
+            .section-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-container {
+                width: 100%;
+            }
+            
+            #searchInput {
+                width: 100%;
+            }
+            
+            .tri-container {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .kpi-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .overlay.active {
+                display: block;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 15px;
+            }
+            
+            .header-left {
+                justify-content: space-between;
+            }
+            
+            .tri-container {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .btn-tri, .btn-reset {
+                padding: 6px 12px;
+                font-size: 14px;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .btn-edit, .btn-delete, .btn-triage {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 10px;
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 15px;
+            }
+            
+            .crud-section,
+            .kpi-section {
+                padding: 15px;
+            }
+            
+            .tri-container {
+                gap: 5px;
+            }
+            
+            .btn-tri, .btn-reset {
+                padding: 5px 8px;
+                font-size: 12px;
+            }
+            
+            .kpi-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recherche de Rendez-vous</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        body[dir="rtl"] {
+            direction: rtl;
+        }
+
+        body[dir="rtl"] .sidebar {
+            left: auto;
+            right: 0;
+        }
+
+        body[dir="rtl"] .main-content {
+            margin-left: 0;
+            margin-right: 250px;
+        }
+
+        body[dir="rtl"] .sidebar.collapsed ~ .main-content {
+            margin-right: 70px;
+            margin-left: 0;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, #10b981, #059669);
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+            padding: 15px 0;
+        }
+
+        .logo {
+            font-size: 36px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .logo {
+            font-size: 28px;
+            margin-bottom: 0;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: bold;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .logo-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            margin: 5px 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            transition: all 0.3s;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 15px 20px;
+            justify-content: center;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border-left: 4px solid white;
+        }
+
+        body[dir="rtl"] .nav-link:hover,
+        body[dir="rtl"] .nav-link.active {
+            border-left: none;
+            border-right: 4px solid white;
+        }
+
+        .sidebar.collapsed .nav-link:hover,
+        .sidebar.collapsed .nav-link.active {
+            border-left: none;
+            border-right: 4px solid white;
+        }
+
+        .nav-icon {
+            margin-right: 15px;
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        body[dir="rtl"] .nav-icon {
+            margin-right: 0;
+            margin-left: 15px;
+        }
+
+        .sidebar.collapsed .nav-icon {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        body[dir="rtl"] .sidebar.collapsed .nav-icon {
+            margin-left: 0;
+        }
+
+        .nav-text {
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            transition: margin-left 0.3s;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: 70px;
+            width: calc(100% - 70px);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            color: #1e293b;
+        }
+
+        /* Bouton Hamburger */
+        .hamburger-btn {
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            font-size: 20px;
+            color: #10b981;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+        }
+
+        .hamburger-btn:hover {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        /* Overlay pour la sidebar */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        /* Boutons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .btn-language {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 6px rgba(139, 92, 246, 0.2);
+        }
+
+        .btn-language:hover {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(139, 92, 246, 0.3);
+        }
+
+        /* Filtres */
+        .filters-section {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid #86efac;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        body[dir="rtl"] .filter-group {
+            text-align: right;
+        }
+
+        .filter-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #064e3b;
+            font-size: 14px;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 10px 15px;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            background: white;
+            color: #065f46;
+        }
+
+        .form-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        body[dir="rtl"] .form-buttons {
+            justify-content: flex-start;
+        }
+
+        /* Section RDV */
+        .rdv-section {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.1);
+            margin-bottom: 30px;
+            border: 1px solid #86efac;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        body[dir="rtl"] .section-header {
+            flex-direction: row-reverse;
+        }
+
+        .section-title {
+            font-size: 22px;
+            color: #064e3b;
+            font-weight: 600;
+        }
+
+        /* Tableau */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #86efac;
+            background: white;
+            flex: 1;
+            margin-bottom: 20px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+        }
+
+        .data-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #064e3b;
+            border-bottom: 2px solid #86efac;
+            font-size: 14px;
+        }
+
+        body[dir="rtl"] .data-table th {
+            text-align: right;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0fdf4;
+            color: #374151;
+        }
+
+        body[dir="rtl"] .data-table td {
+            text-align: right;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: #f0fdf4;
+        }
+
+        /* Badges */
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-confirme {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-attente {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-annule {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-termine {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* Prix */
+        .prix {
+            font-weight: 600;
+            color: #059669;
+            font-family: monospace;
+        }
+
+        /* Pagination */
+        .pagination-section {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #paginationInfo {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .pagination-container {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .pagination-btn {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .pagination-btn:hover:not(.disabled) {
+            background: #f1f5f9;
+            border-color: #10b981;
+        }
+
+        .pagination-btn.active {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        .pagination-btn.disabled {
+            background: #f8fafc;
+            color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        /* Mini Calendrier */
+        .mini-calendar-view {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .mini-calendar-day {
+            background: white;
+            border: 1px solid #dcfce7;
+            border-radius: 5px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 60px;
+        }
+
+        .mini-calendar-day:hover {
+            background: #f0fdf4;
+            border-color: #10b981;
+        }
+
+        .mini-calendar-day.active {
+            background: #10b981;
+            color: white;
+            border-color: #059669;
+        }
+
+        .mini-calendar-day-header {
+            font-weight: bold;
+            color: #064e3b;
+            background: #dcfce7;
+            padding: 5px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .mini-calendar-rdv-dot {
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            margin: 2px auto;
+        }
+
+        /* Date affichage */
+        .date-display {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f0fdf4;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #065f46;
+            margin-bottom: 15px;
+        }
+
+        /* Tri container */
+        .tri-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        body[dir="rtl"] .tri-container {
+            flex-direction: row-reverse;
+        }
+
+        .btn-tri {
+            padding: 8px 16px;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .btn-tri:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-tri.active {
+            background: #10b981;
+            color: white;
+            border-color: #10b981;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            body[dir="rtl"] .sidebar {
+                transform: translateX(100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+                width: 250px;
+            }
+            
+            body[dir="rtl"] .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                width: 100% !important;
+                padding: 20px;
+            }
+            
+            .hamburger-btn {
+                display: flex;
+            }
+            
+            .section-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            body[dir="rtl"] .section-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .overlay.active {
+                display: block;
+            }
+
+            .mini-calendar-view {
+                grid-template-columns: repeat(7, 1fr);
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 15px;
+            }
+            
+            .header-left {
+                justify-content: space-between;
+            }
+            
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tri-container {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            body[dir="rtl"] .tri-container {
+                justify-content: center;
+            }
+            
+            .btn-tri {
+                padding: 6px 12px;
+                font-size: 14px;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 10px;
+                font-size: 14px;
+            }
+
+            .mini-calendar-view {
+                grid-template-columns: repeat(7, 1fr);
+                gap: 3px;
+            }
+
+            .mini-calendar-day {
+                padding: 5px;
+                min-height: 50px;
+                font-size: 11px;
+            }
+
+            .mini-calendar-day-header {
+                font-size: 10px;
+                padding: 3px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content {
+                padding: 15px;
+            }
+            
+            .rdv-section {
+                padding: 15px;
+            }
+            
+            .tri-container {
+                gap: 5px;
+            }
+            
+            .btn-tri {
+                padding: 5px 8px;
+                font-size: 12px;
+            }
+            
+            .btn {
+                padding: 8px 12px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar -->
+    <aside class="sidebar collapsed" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-hospital"></i>
+            </div>
+            <div class="logo-text" id="logoText">HôpitalCare</div>
+        </div>
+        
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="dashboard_user.html" class="nav-link">
+                    <i class="fas fa-tachometer-alt nav-icon"></i>
+                    <span class="nav-text" id="navDashboard">Tableau de bord</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="patientus.html" class="nav-link">
+                    <i class="fas fa-user-injured nav-icon"></i>
+                    <span class="nav-text" id="navPatients">Patients</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="medecinuser.html" class="nav-link">
+                    <i class="fas fa-user-md nav-icon"></i>
+                    <span class="nav-text" id="navMedecins">Médecins</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="rendez_vous_user.html" class="nav-link active">
+                    <i class="fas fa-calendar-check nav-icon"></i>
+                    <span class="nav-text" id="navRendezVous">Rendez-vous</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="urgence_user.html" class="nav-link">
+                    <i class="fas fa-ambulance nav-icon"></i>
+                    <span class="nav-text" id="navUrgences">Urgences</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="rapport_user.html" class="nav-link">
+                    <i class="fas fa-chart-bar nav-icon"></i>
+                    <span class="nav-text" id="navRapports">Rapports</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main content -->
+    <main class="main-content" id="mainContent">
+        <div class="page-header">
+            <div class="header-left">
+                <button class="hamburger-btn" id="hamburgerBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="page-title" id="pageTitle">Recherche de Rendez-vous</h1>
+            </div>
+            <button class="btn btn-language" id="toggleLanguageBtn">
+                <i class="fas fa-language"></i> <span id="languageText">العربية</span>
+            </button>
+        </div>
+
+        <!-- Filtres de recherche -->
+        <section class="filters-section">
+            <h2 class="section-title" id="rechercheTitle">Recherche Avancée</h2>
+            
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="filterPatient" id="labelPatient">Patient</label>
+                    <select id="filterPatient">
+                        <option value="">Tous les patients</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterMedecin" id="labelMedecin">Médecin</label>
+                    <select id="filterMedecin">
+                        <option value="">Tous les médecins</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterStatut" id="labelStatut">Statut</label>
+                    <select id="filterStatut">
+                        <option value="">Tous les statuts</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filterDate" id="labelDate">Date</label>
+                    <input type="date" id="filterDate">
+                </div>
+            </div>
+            
+            <div class="form-buttons">
+                <button class="btn" id="resetFilters">
+                    <i class="fas fa-redo"></i> <span id="resetText">Réinitialiser</span>
+                </button>
+                <button class="btn btn-primary" id="searchBtn">
+                    <i class="fas fa-search"></i> <span id="searchText">Rechercher</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Liste des rendez-vous -->
+        <section class="rdv-section">
+            <div class="section-header">
+                <h2 class="section-title" id="listTitle">Liste des Rendez-vous</h2>
+                
+                <div class="tri-container">
+                    <button class="btn-tri" id="triDate">
+                        <i class="fas fa-sort-numeric-down"></i> <span class="btn-text" id="sortDateText">Date</span>
+                    </button>
+                    <button class="btn-tri" id="triStatut">
+                        <i class="fas fa-sort-alpha-down"></i> <span class="btn-text" id="sortStatutText">Statut</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="date-display">
+                <i class="fas fa-calendar-alt"></i>
+                <span id="dateDisplayText">Aujourd'hui</span>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table" id="rdvTable">
+                    <thead>
+                    <tr>
+                        <th id="tableId">ID</th>
+                        <th id="tablePatient">Patient</th>
+                        <th id="tableMedecin">Médecin</th>
+                        <th id="tableDateTime">Date & Heure</th>
+                        <th id="tableType">Type</th>
+                        <th id="tableStatut">Statut</th>
+                        <th id="tablePrix">Prix (€)</th>
+                    </tr>
+                    </thead>
+                    <tbody id="rdvTableBody">
+                    <!-- Contenu dynamique -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="pagination-section">
+                <div id="paginationInfo"></div>
+                <div id="paginationContainer" class="pagination-container"></div>
+            </div>
+        </section>
+
+        <!-- Mini Calendrier -->
+        <section class="rdv-section">
+            <h2 class="section-title" id="calendarTitle">Calendrier du mois</h2>
+            <div id="miniCalendar" class="mini-calendar-view">
+                <!-- Calendrier généré par JS -->
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    // Données de démonstration pour les rendez-vous
+    const rendezvous = [
+        { id: 1, patient: "Mohamed Ali", medecin: "Dr. Pierre Martin", date: "2024-01-15", heure: "09:00", type: "Consultation", statut: "confirmé", prix: 50 },
+        { id: 2, patient: "Fatima Zahra", medecin: "Dr. Sophie Dubois", date: "2024-01-15", heure: "10:30", type: "Suivi", statut: "attente", prix: 40 },
+        { id: 3, patient: "Karim Ben", medecin: "Dr. Jean Bernard", date: "2024-01-16", heure: "14:00", type: "Contrôle", statut: "terminé", prix: 60 },
+        { id: 4, patient: "Leila Ahmed", medecin: "Dr. Marie Thomas", date: "2024-01-16", heure: "16:30", type: "Examen", statut: "confirmé", prix: 80 },
+        { id: 5, patient: "Youssef Said", medecin: "Dr. Claire Robert", date: "2024-01-17", heure: "11:00", type: "Consultation", statut: "annulé", prix: 50 },
+        { id: 6, patient: "Nadia Hassan", medecin: "Dr. Luc Petit", date: "2024-01-17", heure: "15:00", type: "Urgence", statut: "confirmé", prix: 100 },
+        { id: 7, patient: "Omar Khalid", medecin: "Dr. Isabelle Richard", date: "2024-01-18", heure: "08:30", type: "Opération", statut: "attente", prix: 150 },
+        { id: 8, patient: "Sanaa Mounir", medecin: "Dr. Philippe Durand", date: "2024-01-18", heure: "13:00", type: "Suivi", statut: "terminé", prix: 40 },
+        { id: 9, patient: "Hassan Ibrahim", medecin: "Dr. Catherine Leroy", date: "2024-01-19", heure: "10:00", type: "Consultation", statut: "confirmé", prix: 50 },
+        { id: 10, patient: "Amal Rachid", medecin: "Dr. François Moreau", date: "2024-01-19", heure: "14:30", type: "Contrôle", statut: "attente", prix: 60 },
+        { id: 11, patient: "Samir Kamal", medecin: "Dr. Élise Simon", date: "2024-01-20", heure: "09:30", type: "Examen", statut: "confirmé", prix: 80 },
+        { id: 12, patient: "Mona Tarek", medecin: "Dr. Marc Laurent", date: "2024-01-20", heure: "17:00", type: "Consultation", statut: "terminé", prix: 50 }
+    ];
+
+    // Données de démonstration pour patients et médecins
+    const patients = [
+        { id: 1, nom: "Mohamed Ali" },
+        { id: 2, nom: "Fatima Zahra" },
+        { id: 3, nom: "Karim Ben" },
+        { id: 4, nom: "Leila Ahmed" },
+        { id: 5, nom: "Youssef Said" },
+        { id: 6, nom: "Nadia Hassan" }
+    ];
+
+    const medecins = [
+        { id: 1, nom: "Dr. Pierre Martin" },
+        { id: 2, nom: "Dr. Sophie Dubois" },
+        { id: 3, nom: "Dr. Jean Bernard" },
+        { id: 4, nom: "Dr. Marie Thomas" },
+        { id: 5, nom: "Dr. Claire Robert" },
+        { id: 6, nom: "Dr. Luc Petit" }
+    ];
+
+    // Traductions
+    const translations = {
+        fr: {
+            // Interface
+            pageTitle: "Recherche de Rendez-vous",
+            rechercheTitle: "Recherche Avancée",
+            listTitle: "Liste des Rendez-vous",
+            calendarTitle: "Calendrier du mois",
+            
+            // Boutons
+            languageText: "العربية",
+            resetText: "Réinitialiser",
+            searchText: "Rechercher",
+            sortDateText: "Date",
+            sortStatutText: "Statut",
+            
+            // Labels
+            labelPatient: "Patient",
+            labelMedecin: "Médecin",
+            labelStatut: "Statut",
+            labelDate: "Date",
+            
+            // Tableau
+            tableId: "ID",
+            tablePatient: "Patient",
+            tableMedecin: "Médecin",
+            tableDateTime: "Date & Heure",
+            tableType: "Type",
+            tableStatut: "Statut",
+            tablePrix: "Prix (€)",
+            
+            // Sidebar
+            logoText: "HôpitalCare",
+            navDashboard: "Tableau de bord",
+            navPatients: "Patients",
+            navMedecins: "Médecins",
+            navRendezVous: "Rendez-vous",
+            navUrgences: "Urgences",
+            navRapports: "Rapports",
+            
+            // Options
+            optionAllPatients: "Tous les patients",
+            optionAllMedecins: "Tous les médecins",
+            optionAllStatuts: "Tous les statuts",
+            
+            // Statuts
+            statutAttente: "En attente",
+            statutConfirme: "Confirmé",
+            statutTermine: "Terminé",
+            statutAnnule: "Annulé",
+            
+            // Types
+            typeConsultation: "Consultation",
+            typeSuivi: "Suivi",
+            typeControle: "Contrôle",
+            typeExamen: "Examen",
+            typeUrgence: "Urgence",
+            typeOperation: "Opération",
+            
+            // Date
+            dateDisplayText: "Aujourd'hui",
+            today: "Aujourd'hui",
+            yesterday: "Hier",
+            tomorrow: "Demain",
+            
+            // Pagination
+            previous: "Précédent",
+            next: "Suivant",
+            showing: "Affichage de"
+        },
+        ar: {
+            // Interface
+            pageTitle: "بحث المواعيد",
+            rechercheTitle: "بحث متقدم",
+            listTitle: "قائمة المواعيد",
+            calendarTitle: "تقويم الشهر",
+            
+            // Boutons
+            languageText: "Français",
+            resetText: "إعادة تعيين",
+            searchText: "بحث",
+            sortDateText: "التاريخ",
+            sortStatutText: "الحالة",
+            
+            // Labels
+            labelPatient: "المريض",
+            labelMedecin: "الطبيب",
+            labelStatut: "الحالة",
+            labelDate: "التاريخ",
+            
+            // Tableau
+            tableId: "المعرف",
+            tablePatient: "المريض",
+            tableMedecin: "الطبيب",
+            tableDateTime: "التاريخ والوقت",
+            tableType: "النوع",
+            tableStatut: "الحالة",
+            tablePrix: "السعر (€)",
+            
+            // Sidebar
+            logoText: "مستشفى كير",
+            navDashboard: "لوحة القيادة",
+            navPatients: "المرضى",
+            navMedecins: "الأطباء",
+            navRendezVous: "المواعيد",
+            navUrgences: "الطوارئ",
+            navRapports: "التقارير",
+            
+            // Options
+            optionAllPatients: "جميع المرضى",
+            optionAllMedecins: "جميع الأطباء",
+            optionAllStatuts: "جميع الحالات",
+            
+            // Statuts
+            statutAttente: "في الانتظار",
+            statutConfirme: "مؤكد",
+            statutTermine: "منتهي",
+            statutAnnule: "ملغى",
+            
+            // Types
+            typeConsultation: "استشارة",
+            typeSuivi: "متابعة",
+            typeControle: "مراقبة",
+            typeExamen: "فحص",
+            typeUrgence: "طوارئ",
+            typeOperation: "عملية",
+            
+            // Date
+            dateDisplayText: "اليوم",
+            today: "اليوم",
+            yesterday: "أمس",
+            tomorrow: "غداً",
+            
+            // Pagination
+            previous: "السابق",
+            next: "التالي",
+            showing: "عرض"
+        }
+    };
+
+    // État de l'application
+    let currentRendezVous = [...rendezvous];
+    let currentSort = null;
+    let currentPage = 1;
+    let currentLang = 'fr';
+    const itemsPerPage = 5;
+
+    // DOM Elements
+    const sidebar = document.getElementById('sidebar');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const overlay = document.getElementById('overlay');
+    const rdvTableBody = document.getElementById('rdvTableBody');
+    const paginationInfo = document.getElementById('paginationInfo');
+    const paginationContainer = document.getElementById('paginationContainer');
+    const searchBtn = document.getElementById('searchBtn');
+    const resetFiltersBtn = document.getElementById('resetFilters');
+    const triDateBtn = document.getElementById('triDate');
+    const triStatutBtn = document.getElementById('triStatut');
+    const toggleLanguageBtn = document.getElementById('toggleLanguageBtn');
+    const miniCalendar = document.getElementById('miniCalendar');
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', () => {
+        initializeFilters();
+        renderRendezVous();
+        setupEventListeners();
+        updateLanguage(currentLang);
+        generateMiniCalendar();
+    });
+
+    // Configuration des événements
+    function setupEventListeners() {
+        // Sidebar
+        hamburgerBtn.addEventListener('click', toggleSidebar);
+        overlay.addEventListener('click', closeSidebar);
+        
+        // Recherche
+        searchBtn.addEventListener('click', performSearch);
+        resetFiltersBtn.addEventListener('click', resetSearch);
+        
+        // Tri
+        triDateBtn.addEventListener('click', () => sortRendezVous('date'));
+        triStatutBtn.addEventListener('click', () => sortRendezVous('statut'));
+        
+        // Langue
+        toggleLanguageBtn.addEventListener('click', toggleLanguage);
+        
+        // Recherche avec Enter
+        document.querySelectorAll('.filters-section input, .filters-section select').forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    performSearch();
+                }
+            });
+        });
+    }
+
+    // Initialiser les filtres
+    function initializeFilters() {
+        const patientSelect = document.getElementById('filterPatient');
+        const medecinSelect = document.getElementById('filterMedecin');
+        const statutSelect = document.getElementById('filterStatut');
+        
+        // Patients
+        patients.forEach(patient => {
+            const option = document.createElement('option');
+            option.value = patient.id;
+            option.textContent = patient.nom;
+            patientSelect.appendChild(option);
+        });
+        
+        // Médecins
+        medecins.forEach(medecin => {
+            const option = document.createElement('option');
+            option.value = medecin.id;
+            option.textContent = medecin.nom;
+            medecinSelect.appendChild(option);
+        });
+        
+        // Statuts
+        const statuts = ['attente', 'confirme', 'termine', 'annule'];
+        statuts.forEach(statut => {
+            const option = document.createElement('option');
+            option.value = statut;
+            option.textContent = translations[currentLang][`statut${statut.charAt(0).toUpperCase() + statut.slice(1)}`];
+            statutSelect.appendChild(option);
+        });
+    }
+
+    // Changer de langue
+    function toggleLanguage() {
+        currentLang = currentLang === 'fr' ? 'ar' : 'fr';
+        updateLanguage(currentLang);
+        // Regénérer les options des filtres
+        updateFilterOptions();
+        renderRendezVous();
+    }
+
+    // Mettre à jour l'interface selon la langue
+    function updateLanguage(lang) {
+        // Mettre à jour la direction du document
+        document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+        
+        const t = translations[lang];
+        
+        // Mettre à jour les textes
+        document.getElementById('pageTitle').textContent = t.pageTitle;
+        document.getElementById('rechercheTitle').textContent = t.rechercheTitle;
+        document.getElementById('listTitle').textContent = t.listTitle;
+        document.getElementById('calendarTitle').textContent = t.calendarTitle;
+        document.getElementById('languageText').textContent = t.languageText;
+        document.getElementById('resetText').textContent = t.resetText;
+        document.getElementById('searchText').textContent = t.searchText;
+        document.getElementById('sortDateText').textContent = t.sortDateText;
+        document.getElementById('sortStatutText').textContent = t.sortStatutText;
+        document.getElementById('dateDisplayText').textContent = t.dateDisplayText;
+        
+        // Labels
+        document.getElementById('labelPatient').textContent = t.labelPatient;
+        document.getElementById('labelMedecin').textContent = t.labelMedecin;
+        document.getElementById('labelStatut').textContent = t.labelStatut;
+        document.getElementById('labelDate').textContent = t.labelDate;
+        
+        // En-têtes de tableau
+        document.getElementById('tableId').textContent = t.tableId;
+        document.getElementById('tablePatient').textContent = t.tablePatient;
+        document.getElementById('tableMedecin').textContent = t.tableMedecin;
+        document.getElementById('tableDateTime').textContent = t.tableDateTime;
+        document.getElementById('tableType').textContent = t.tableType;
+        document.getElementById('tableStatut').textContent = t.tableStatut;
+        document.getElementById('tablePrix').textContent = t.tablePrix;
+        
+        // Sidebar
+        document.getElementById('logoText').textContent = t.logoText;
+        document.getElementById('navDashboard').textContent = t.navDashboard;
+        document.getElementById('navPatients').textContent = t.navPatients;
+        document.getElementById('navMedecins').textContent = t.navMedecins;
+        document.getElementById('navRendezVous').textContent = t.navRendezVous;
+        document.getElementById('navUrgences').textContent = t.navUrgences;
+        document.getElementById('navRapports').textContent = t.navRapports;
+        
+        // Options des selects
+        document.querySelectorAll('#filterPatient option')[0].textContent = t.optionAllPatients;
+        document.querySelectorAll('#filterMedecin option')[0].textContent = t.optionAllMedecins;
+        document.querySelectorAll('#filterStatut option')[0].textContent = t.optionAllStatuts;
+        
+        // Re-render les rendez-vous pour mettre à jour les textes
+        renderRendezVous();
+    }
+
+    // Mettre à jour les options des filtres après changement de langue
+    function updateFilterOptions() {
+        const t = translations[currentLang];
+        const statutSelect = document.getElementById('filterStatut');
+        
+        // Mettre à jour les options de statut
+        const statuts = ['attente', 'confirme', 'termine', 'annule'];
+        for (let i = 1; i <= statuts.length; i++) {
+            const statut = statuts[i-1];
+            statutSelect.options[i].textContent = t[`statut${statut.charAt(0).toUpperCase() + statut.slice(1)}`];
+        }
+    }
+
+    // Toggle sidebar
+    function toggleSidebar() {
+        sidebar.classList.toggle('collapsed');
+        overlay.classList.toggle('active');
+    }
+
+    // Fermer sidebar
+    function closeSidebar() {
+        sidebar.classList.add('collapsed');
+        overlay.classList.remove('active');
+    }
+
+    // Afficher les rendez-vous
+    function renderRendezVous() {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const rdvToShow = currentRendezVous.slice(startIndex, endIndex);
+        
+        // Vider le tableau
+        rdvTableBody.innerHTML = '';
+        
+        // Remplir le tableau
+        rdvToShow.forEach(rdv => {
+            const row = document.createElement('tr');
+            
+            // Formater la date
+            const date = new Date(rdv.date);
+            const formattedDate = date.toLocaleDateString(currentLang === 'fr' ? 'fr-FR' : 'ar-AR', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric'
+            });
+            
+            // Traduire le type
+            const typeTraduit = translations[currentLang][`type${rdv.type.charAt(0).toUpperCase() + rdv.type.slice(1)}`] || rdv.type;
+            
+            // Traduire le statut
+            const statutTraduit = translations[currentLang][`statut${rdv.statut.charAt(0).toUpperCase() + rdv.statut.slice(1)}`];
+            const statutClass = `status-${rdv.statut}`;
+            
+            row.innerHTML = `
+                <td>${rdv.id}</td>
+                <td><strong>${rdv.patient}</strong></td>
+                <td>${rdv.medecin}</td>
+                <td>${formattedDate} - ${rdv.heure}</td>
+                <td>${typeTraduit}</td>
+                <td><span class="status-badge ${statutClass}">${statutTraduit}</span></td>
+                <td class="prix">${rdv.prix} €</td>
+            `;
+            
+            rdvTableBody.appendChild(row);
+        });
+        
+        // Mettre à jour la pagination
+        updatePagination();
+    }
+
+    // Mettre à jour la pagination
+    function updatePagination() {
+        const totalPages = Math.ceil(currentRendezVous.length / itemsPerPage);
+        const startIndex = (currentPage - 1) * itemsPerPage + 1;
+        const endIndex = Math.min(currentPage * itemsPerPage, currentRendezVous.length);
+        const t = translations[currentLang];
+        
+        // Info de pagination
+        const showingText = currentLang === 'fr' 
+            ? `${t.showing} ${startIndex} à ${endIndex} sur ${currentRendezVous.length} rendez-vous`
+            : `${t.showing} ${startIndex} إلى ${endIndex} من ${currentRendezVous.length} موعد`;
+        
+        paginationInfo.textContent = showingText;
+        
+        // Boutons de pagination
+        paginationContainer.innerHTML = '';
+        
+        // Bouton précédent
+        const prevText = t.previous;
+        const prevBtn = createPaginationButton(prevText, currentPage > 1, () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderRendezVous();
+            }
+        });
+        paginationContainer.appendChild(prevBtn);
+        
+        // Boutons de page
+        for (let i = 1; i <= totalPages; i++) {
+            const pageBtn = createPaginationButton(i.toString(), true, () => {
+                currentPage = i;
+                renderRendezVous();
+            });
+            
+            if (i === currentPage) {
+                pageBtn.classList.add('active');
+            }
+            
+            paginationContainer.appendChild(pageBtn);
+        }
+        
+        // Bouton suivant
+        const nextText = t.next;
+        const nextBtn = createPaginationButton(nextText, currentPage < totalPages, () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderRendezVous();
+            }
+        });
+        paginationContainer.appendChild(nextBtn);
+    }
+
+    // Créer un bouton de pagination
+    function createPaginationButton(text, enabled, clickHandler) {
+        const button = document.createElement('button');
+        button.textContent = text;
+        button.className = 'pagination-btn';
+        
+        if (!enabled) {
+            button.classList.add('disabled');
+        }
+        
+        button.addEventListener('click', clickHandler);
+        return button;
+    }
+
+    // Effectuer une recherche
+    function performSearch() {
+        const patient = document.getElementById('filterPatient').value;
+        const medecin = document.getElementById('filterMedecin').value;
+        const statut = document.getElementById('filterStatut').value;
+        const date = document.getElementById('filterDate').value;
+        
+        // Filtrer les rendez-vous
+        currentRendezVous = rendezvous.filter(rdv => {
+            // Note: Dans une vraie application, il faudrait mapper les IDs
+            const matchesPatient = !patient || true; // Simplifié pour la démo
+            const matchesMedecin = !medecin || true; // Simplifié pour la démo
+            const matchesStatut = !statut || rdv.statut === statut;
+            const matchesDate = !date || rdv.date === date;
+            
+            return matchesPatient && matchesMedecin && matchesStatut && matchesDate;
+        });
+        
+        currentPage = 1;
+        renderRendezVous();
+    }
+
+    // Réinitialiser la recherche
+    function resetSearch() {
+        document.getElementById('filterPatient').value = '';
+        document.getElementById('filterMedecin').value = '';
+        document.getElementById('filterStatut').value = '';
+        document.getElementById('filterDate').value = '';
+        
+        currentRendezVous = [...rendezvous];
+        currentPage = 1;
+        renderRendezVous();
+    }
+
+    // Trier les rendez-vous
+    function sortRendezVous(sortBy) {
+        // Réinitialiser les boutons de tri actifs
+        [triDateBtn, triStatutBtn].forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Activer le bouton de tri sélectionné
+        if (sortBy === 'date') triDateBtn.classList.add('active');
+        else if (sortBy === 'statut') triStatutBtn.classList.add('active');
+        
+        // Trier les rendez-vous
+        currentRendezVous.sort((a, b) => {
+            if (sortBy === 'date') {
+                // Tri par date
+                const dateA = new Date(a.date + ' ' + a.heure);
+                const dateB = new Date(b.date + ' ' + b.heure);
+                return dateA - dateB;
+            } else if (sortBy === 'statut') {
+                // Tri par statut
+                return a.statut.localeCompare(b.statut);
+            }
+            return 0;
+        });
+        
+        currentPage = 1;
+        renderRendezVous();
+    }
+
+    // Générer un mini calendrier
+    function generateMiniCalendar() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        
+        // Noms des jours selon la langue
+        const dayNames = currentLang === 'fr' 
+            ? ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+            : ['أح', 'إث', 'ث', 'أر', 'خ', 'ج', 'س'];
+        
+        // Afficher les en-têtes des jours
+        miniCalendar.innerHTML = '';
+        
+        dayNames.forEach(day => {
+            const dayHeader = document.createElement('div');
+            dayHeader.className = 'mini-calendar-day-header';
+            dayHeader.textContent = day;
+            miniCalendar.appendChild(dayHeader);
+        });
+        
+        // Premier jour du mois
+        const firstDay = new Date(year, month, 1);
+        // Dernier jour du mois
+        const lastDay = new Date(year, month + 1, 0);
+        // Premier jour de la semaine (0 = dimanche, 1 = lundi, etc.)
+        let firstDayOfWeek = firstDay.getDay();
+        // Ajuster pour commencer par lundi
+        firstDayOfWeek = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1;
+        
+        // Ajouter des cellules vides pour les jours avant le 1er du mois
+        for (let i = 0; i < firstDayOfWeek; i++) {
+            const emptyDay = document.createElement('div');
+            emptyDay.className = 'mini-calendar-day';
+            emptyDay.style.visibility = 'hidden';
+            miniCalendar.appendChild(emptyDay);
+        }
+        
+        // Ajouter les jours du mois
+        for (let day = 1; day <= lastDay.getDate(); day++) {
+            const dayCell = document.createElement('div');
+            dayCell.className = 'mini-calendar-day';
+            dayCell.textContent = day;
+            
+            // Vérifier si ce jour a des rendez-vous
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const hasRdv = rendezvous.some(rdv => rdv.date === dateStr);
+            
+            if (hasRdv) {
+                const dot = document.createElement('div');
+                dot.className = 'mini-calendar-rdv-dot';
+                dayCell.appendChild(dot);
+            }
+            
+            // Marquer aujourd'hui
+            if (day === now.getDate() && month === now.getMonth()) {
+                dayCell.classList.add('active');
+            }
+            
+            miniCalendar.appendChild(dayCell);
+        }
+    }
+</script>
+</body>
+</html>

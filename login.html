@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hôpital Manager - Connexion</title>
+    <link rel="stylesheet" href="login.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="login.js" defer></script>
+</head>
+<body>
+   
+    <!-- Header pour la sélection de langue -->
+    <div class="language-header">
+        <select id="languageSelect" class="language-select">
+            <option value="fr">FR 🇫🇷</option>
+            <option value="ar">AR 🇲🇦</option>
+        </select>
+    </div>
+    
+    <div class="main-container">
+        <div class="login-container">
+            <h1 id="pageTitle">Hôpital Manager</h1>
+            <p class="subtitle" id="subtitle">Connectez-vous pour accéder au système</p>
+            
+            <form id="loginform">
+                <div class="form-group">
+                    <label for="email" id="emailLabel">
+                        Email
+                        <input type="email" id="email" name="email" placeholder="admin@app.com" required>
+                    </label>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password" id="passwordLabel">
+                        Mot de passe
+                        <input type="password" id="password" name="password" placeholder="admin123" required>
+                    </label>
+                </div>
+                
+                <button type="submit" id="loginButton">Se connecter</button>
+            </form>
+            
+            <div class="accounts">
+                <p><strong id="testAccountsTitle">Comptes de test :</strong></p>
+                <p id="adminAccount">Admin : admin@app.com / admin123</p>
+                <p id="userAccount">Utilisateur : user@app.com / user123</p>
+            </div>
+        </div>
+    </div>
+   
+</body>
+</html>

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapports - HôpitalCare</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR VIOLET (comme les autres mais en violet) */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, #8b5cf6, #7c3aed); /* VIOLET au lieu de vert */
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+            padding: 15px 0;
+        }
+
+        .logo {
+            font-size: 36px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .logo {
+            font-size: 28px;
+            margin-bottom: 0;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: bold;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .logo-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            margin: 5px 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            transition: all 0.3s;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 15px 20px;
+            justify-content: center;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border-left: 4px solid white;
+        }
+
+        .sidebar.collapsed .nav-link:hover,
+        .sidebar.collapsed .nav-link.active {
+            border-left: none;
+            border-right: 4px solid white;
+        }
+
+        .nav-icon {
+            margin-right: 15px;
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .sidebar.collapsed .nav-icon {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        .nav-text {
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            transition: margin-left 0.3s;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: 70px;
+            width: calc(100% - 70px);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            color: #5b21b6;
+        }
+
+        /* Bouton Hamburger */
+        .hamburger-btn {
+            background: #f5f3ff;
+            border: 2px solid #ddd6fe;
+            font-size: 20px;
+            color: #8b5cf6;
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+        }
+
+        .hamburger-btn:hover {
+            background: #8b5cf6;
+            color: white;
+            border-color: #8b5cf6;
+        }
+
+        /* Overlay pour mobile */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        /* Boutons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 6px rgba(139, 92, 246, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(139, 92, 246, 0.3);
+        }
+
+        /* KPI Cards */
+        .kpi-section {
+            background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 1px solid #c4b5fd;
+        }
+
+        .section-title {
+            font-size: 22px;
+            color: #5b21b6;
+            font-weight: 600;
+            margin-bottom: 25px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-left: 4px solid #8b5cf6;
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .kpi-title {
+            font-size: 14px;
+            color: #6b7280;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .kpi-icon {
+            font-size: 20px;
+            color: #8b5cf6;
+        }
+
+        .kpi-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #5b21b6;
+            margin: 10px 0;
+        }
+
+        .kpi-trend {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .trend-positive {
+            color: #059669;
+        }
+
+        .trend-negative {
+            color: #dc2626;
+        }
+
+        /* Sections de contenu */
+        .content-section {
+            background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 1px solid #c4b5fd;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #c4b5fd;
+            background: white;
+            margin-top: 15px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+        }
+
+        .data-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #5b21b6;
+            border-bottom: 2px solid #c4b5fd;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f5f3ff;
+            color: #374151;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: #f5f3ff;
+        }
+
+        /* Grid pour métriques */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+                width: 250px;
+            }
+            
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+            
+            .hamburger-btn {
+                display: flex;
+            }
+            
+            .overlay.active {
+                display: block;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- SIDEBAR VIOLET COLLAPSIBLE -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-hospital"></i>
+            </div>
+            <div class="logo-text">HôpitalCare</div>
+        </div>
+        
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-tachometer-alt nav-icon"></i>
+                    <span class="nav-text">Tableau de bord</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="patients.html" class="nav-link">
+                    <i class="fas fa-user-injured nav-icon"></i>
+                    <span class="nav-text">Patients</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="medecins.html" class="nav-link">
+                    <i class="fas fa-user-md nav-icon"></i>
+                    <span class="nav-text">Médecins</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="rendez.html" class="nav-link">
+                    <i class="fas fa-calendar-check nav-icon"></i>
+                    <span class="nav-text">Rendez-vous</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="urgence.html" class="nav-link">
+                    <i class="fas fa-ambulance nav-icon"></i>
+                    <span class="nav-text">Urgences</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="rapports.html" class="nav-link active">
+                    <i class="fas fa-chart-bar nav-icon"></i>
+                    <span class="nav-text">Rapports</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Overlay pour mobile -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main content -->
+    <main class="main-content" id="mainContent">
+        <div class="page-header">
+            <div class="header-left">
+                <button class="hamburger-btn" id="hamburgerBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="page-title">
+                    <i class="fas fa-chart-bar"></i> Rapports Hospitaliers
+                </h1>
+            </div>
+            <button class="btn btn-primary" id="exportBtn">
+                <i class="fas fa-download"></i> Exporter Rapport
+            </button>
+        </div>
+
+        <!-- KPI Cards -->
+        <section class="kpi-section">
+            <h2 class="section-title">Indicateurs Clés</h2>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <h3 class="kpi-title">Patients Actifs</h3>
+                        <i class="fas fa-user-injured kpi-icon"></i>
+                    </div>
+                    <div class="kpi-value">1,234</div>
+                    <div class="kpi-trend trend-positive">
+                        <i class="fas fa-arrow-up"></i>
+                        <span>12% ce mois</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <h3 class="kpi-title">Revenus Mensuels</h3>
+                        <i class="fas fa-euro-sign kpi-icon"></i>
+                    </div>
+                    <div class="kpi-value">€45,678</div>
+                    <div class="kpi-trend trend-positive">
+                        <i class="fas fa-arrow-up"></i>
+                        <span>8% vs mois dernier</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <h3 class="kpi-title">Taux d'Occupation</h3>
+                        <i class="fas fa-bed kpi-icon"></i>
+                    </div>
+                    <div class="kpi-value">78%</div>
+                    <div class="kpi-trend trend-negative">
+                        <i class="fas fa-arrow-down"></i>
+                        <span>3% vs mois dernier</span>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <h3 class="kpi-title">Satisfaction Patients</h3>
+                        <i class="fas fa-star kpi-icon"></i>
+                    </div>
+                    <div class="kpi-value">4.7/5</div>
+                    <div class="kpi-trend trend-positive">
+                        <i class="fas fa-arrow-up"></i>
+                        <span>0.2 vs mois dernier</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rapport Médical -->
+        <section class="content-section">
+            <h2 class="section-title"><i class="fas fa-stethoscope"></i> Statistiques Médicales</h2>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Patients</th>
+                            <th>Durée Moyenne</th>
+                            <th>Taux Guérison</th>
+                            <th>Réadmission</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Urgences</strong></td>
+                            <td>245</td>
+                            <td>4.2 heures</td>
+                            <td>96%</td>
+                            <td>5%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cardiologie</strong></td>
+                            <td>189</td>
+                            <td>3.5 jours</td>
+                            <td>88%</td>
+                            <td>12%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pédiatrie</strong></td>
+                            <td>312</td>
+                            <td>2.1 jours</td>
+                            <td>94%</td>
+                            <td>8%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Chirurgie</strong></td>
+                            <td>156</td>
+                            <td>5.7 jours</td>
+                            <td>91%</td>
+                            <td>9%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Rapport Financier -->
+        <section class="content-section">
+            <h2 class="section-title"><i class="fas fa-euro-sign"></i> Performance Financière</h2>
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Département</th>
+                            <th>Revenus</th>
+                            <th>Coûts</th>
+                            <th>Bénéfice</th>
+                            <th>Marge</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Consultations</strong></td>
+                            <td>€18,500</td>
+                            <td>€4,200</td>
+                            <td>€14,300</td>
+                            <td style="color: #059669;">77%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Hospitalisation</strong></td>
+                            <td>€25,300</td>
+                            <td>€12,500</td>
+                            <td>€12,800</td>
+                            <td style="color: #059669;">51%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Urgences</strong></td>
+                            <td>€9,800</td>
+                            <td>€6,200</td>
+                            <td>€3,600</td>
+                            <td style="color: #dc2626;">37%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Chirurgie</strong></td>
+                            <td>€32,100</td>
+                            <td>€18,700</td>
+                            <td>€13,400</td>
+                            <td style="color: #059669;">42%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Métriques Opérationnelles -->
+        <section class="content-section">
+            <h2 class="section-title"><i class="fas fa-cogs"></i> Métriques Opérationnelles</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h3 style="color: #5b21b6; margin-bottom: 10px;">Temps d'attente</h3>
+                    <p style="font-size: 28px; font-weight: bold; color: #5b21b6;">28 min</p>
+                    <p style="color: #6b7280; font-size: 14px;">Moyenne salle d'attente</p>
+                </div>
+                <div class="metric-card">
+                    <h3 style="color: #5b21b6; margin-bottom: 10px;">RDV honorés</h3>
+                    <p style="font-size: 28px; font-weight: bold; color: #5b21b6;">92%</p>
+                    <p style="color: #6b7280; font-size: 14px;">Taux de présence</p>
+                </div>
+                <div class="metric-card">
+                    <h3 style="color: #5b21b6; margin-bottom: 10px;">Occupation lits</h3>
+                    <p style="font-size: 28px; font-weight: bold; color: #5b21b6;">78%</p>
+                    <p style="color: #6b7280; font-size: 14px;">156/200 lits</p>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    // Sidebar functionality
+    const sidebar = document.getElementById('sidebar');
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const overlay = document.getElementById('overlay');
+    const mainContent = document.getElementById('mainContent');
+
+    // Toggle sidebar collapse/expand
+    hamburgerBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+    });
+
+    // Close sidebar on overlay click (mobile)
+    overlay.addEventListener('click', () => {
+        sidebar.classList.remove('collapsed');
+        overlay.classList.remove('active');
+    });
+
+    // Responsive behavior
+    function handleResponsive() {
+        if (window.innerWidth <= 1024) {
+            // Mobile/tablet: sidebar starts collapsed
+            sidebar.classList.remove('collapsed');
+            sidebar.classList.add('collapsed');
+            overlay.classList.remove('active');
+        } else {
+            // Desktop: sidebar starts expanded
+            sidebar.classList.remove('collapsed');
+            overlay.classList.remove('active');
+        }
+    }
+
+    // Initial check
+    handleResponsive();
+
+    // Check on resize
+    window.addEventListener('resize', handleResponsive);
+
+    // Export button
+    document.getElementById('exportBtn').addEventListener('click', () => {
+        alert('Rapport exporté avec succès !');
+    });
+
+    // Add hover effect to table rows
+    document.querySelectorAll('.data-table tbody tr').forEach(row => {
+        row.addEventListener('mouseenter', () => {
+            row.style.backgroundColor = '#f5f3ff';
+        });
+        row.addEventListener('mouseleave', () => {
+            row.style.backgroundColor = '';
+        });
+    });
+</script>
+</body>
+</html>

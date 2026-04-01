@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Rendez-vous</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="rendezvous.js" defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar MODIFIÉE - Couleur verte */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, #10b981, #059669); /* Changé en vert */
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar.collapsed {
+            width: 70px;
+        }
+
+        .sidebar-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+            padding: 15px 0;
+        }
+
+        .logo {
+            font-size: 36px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar.collapsed .logo {
+            font-size: 28px;
+            margin-bottom: 0;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: bold;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .logo-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .nav-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            margin: 5px 0;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            transition: all 0.3s;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 15px 20px;
+            justify-content: center;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border-left: 4px solid white;
+        }
+
+        .sidebar.collapsed .nav-link:hover,
+        .sidebar.collapsed .nav-link.active {
+            border-left: none;
+            border-right: 4px solid white;
+        }
+
+        .nav-icon {
+            margin-right: 15px;
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .sidebar.collapsed .nav-icon {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        .nav-text {
+            transition: opacity 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .sidebar.collapsed .nav-text {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 30px;
+            transition: margin-left 0.3s;
+            margin-left: 250px;
+            width: calc(100% - 250px);
+        }
+
+        .sidebar.collapsed ~ .main-content {
+            margin-left: 70px;
+            width: calc(100% - 70px);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            color: #1e293b;
+        }
+
+        /* Bouton Hamburger */
+        .hamburger-btn {
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            font-size: 20px;
+            color: #10b981; /* Changé en vert */
+            cursor: pointer;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+        }
+
+        .hamburger-btn:hover {
+            background: #10b981; /* Changé en vert */
+            color: white;
+            border-color: #10b981;
+        }
+
+        /* Overlay pour la sidebar */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        /* Boutons */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Filtres */
+        .filters-section {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid #86efac;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #064e3b;
+            font-size: 14px;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 10px 15px;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            background: white;
+            color: #065f46;
+        }
+
+        /* Section CRUD - Thème vert */
+        .crud-section {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.1);
+            margin-bottom: 30px;
+            border: 1px solid #86efac;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .section-title {
+            font-size: 22px;
+            color: #064e3b;
+            font-weight: 600;
+        }
+
+        /* Tableau */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #86efac;
+            background: white;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+        }
+
+        .data-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #064e3b;
+            border-bottom: 2px solid #86efac;
+            font-size: 14px;
+        }
+
+        .data-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0fdf4;
+            color: #374151;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: #f0fdf4;
+        }
+
+        /* Badges */
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-confirme {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-attente {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-annule {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-termine {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* Prix */
+        .prix {
+            font-weight: 600;
+            color: #059669;
+            font-family: monospace;
+        }
+
+        /* Actions */
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-modifier {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-confirmer {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-annuler {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-facturer {
+            background: #8b5cf6;
+            color: white;
+        }
+
+        /* KPI Section */
+        .kpi-section {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.1);
+            border: 1px solid #86efac;
+        }
+
+        .kpi-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-top: 15px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid #86efac;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1100;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+            border-radius: 12px;
+            border: 1px solid #86efac;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .modal-title {
+            color: #064e3b;
+            margin-bottom: 25px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 8px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 15px;
+            border: 1px solid #86efac;
+            border-radius: 8px;
+            font-size: 14px;
+            background-color: white;
+            color: #374151;
+        }
+
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #059669;
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        /* Calendrier miniature */
+        .mini-calendar {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f0fdf4;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #065f46;
+        }
+
+        /* Pagination */
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 20px;
+        }
+
+        .pagination-btn {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .pagination-btn:hover:not(.disabled) {
+            background: #f1f5f9;
+            border-color: #10b981; /* Changé en vert */
+        }
+
+        .pagination-btn.active {
+            background: #10b981; /* Changé en vert */
+            color: white;
+            border-color: #10b981;
+        }
+
+        .pagination-btn.disabled {
+            background: #f8fafc;
+            color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        /* Nouveau style pour la vue calendrier compacte */
+        .mini-calendar-view {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-top: 15px;
+        }
+
+        .mini-calendar-day {
+            background: white;
+            border: 1px solid #dcfce7;
+            border-radius: 5px;
+            padding: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 60px;
+        }
+
+        .mini-calendar-day:hover {
+            background: #f0fdf4;
+            border-color: #10b981;
+        }
+
+        .mini-calendar-day.active {
+            background: #10b981;
+            color: white;
+            border-color: #059669;
+        }
+
+        .mini-calendar-day-header {
+            font-weight: bold;
+            color: #064e3b;
+            background: #dcfce7;
+            padding: 5px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .mini-calendar-rdv-dot {
+            width: 8px;
+            height: 8px;
+            background: #ef4444;
+            border-radius: 50%;
+            margin: 2px auto;
+        }
+
+        /* Style amélioré pour les charts */
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+
+        /* Barre de recherche */
+        .search-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        #searchInput {
+            padding: 10px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            width: 300px;
+            font-size: 16px;
+        }
+
+        #searchInput:focus {
+            outline: none;
+            border-color: #10b981; /* Changé en vert */
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+                width: 250px;
+            }
+            
+            .sidebar.collapsed {
+                transform: translateX(-100%);
+            }
+            
+            .main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+            
+            .hamburger-btn {
+                display: flex;
+            }
+            
+            .search-container {
+                width: 100%;
+            }
+            
+            #searchInput {
+                width: 100%;
+            }
+            
+            .overlay.active {
+                display: block;
+            }
+            
+            .kpi-container {
+                grid-template-columns: 1fr;
+            }
+
+            .mini-calendar-view {
+                grid-template-columns: repeat(7, 1fr);
+                font-size: 12px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .header-left {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .kpi-container {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .mini-calendar-view {
+                grid-template-columns: repeat(7, 1fr);
+                gap: 3px;
+            }
+
+            .mini-calendar-day {
+                padding: 5px;
+                min-height: 50px;
+                font-size: 11px;
+            }
+
+            .mini-calendar-day-header {
+                font-size: 10px;
+                padding: 3px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Sidebar avec nouvelle couleur verte -->
+    <aside class="sidebar collapsed" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <i class="fas fa-hospital"></i>
+            </div>
+            <div class="logo-text">HôpitalCare</div>
+        </div>
+        
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-tachometer-alt nav-icon"></i>
+                    <span class="nav-text">Tableau de bord</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="patients.html" class="nav-link">
+                    <i class="fas fa-user-injured nav-icon"></i>
+                    <span class="nav-text">Patients</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="medecins.html" class="nav-link">
+                    <i class="fas fa-user-md nav-icon"></i>
+                    <span class="nav-text">Médecins</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="rendez.html" class="nav-link active">
+                    <i class="fas fa-calendar-check nav-icon"></i>
+                    <span class="nav-text">Rendez-vous</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="urgence.html" class="nav-link">
+                    <i class="fas fa-ambulance nav-icon"></i>
+                    <span class="nav-text">Urgences</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="rapport.html" class="nav-link">
+                    <i class="fas fa-chart-bar nav-icon"></i>
+                    <span class="nav-text">Rapports</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Overlay -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main content -->
+    <main class="main-content" id="mainContent">
+        <div class="page-header">
+            <div class="header-left">
+                <button class="hamburger-btn" id="hamburgerBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="page-title">Gestion des Rendez-vous</h1>
+            </div>
+            <button class="btn btn-primary" id="addRDVBtn">
+                <i class="fas fa-plus"></i> Nouveau RDV
+            </button>
+        </div>
+
+        <!-- Filtres -->
+        <section class="filters-section">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label>Médecin</label>
+                    <select id="filterMedecin">
+                        <option value="">Tous les médecins</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Patient</label>
+                    <select id="filterPatient">
+                        <option value="">Tous les patients</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Statut</label>
+                    <select id="filterStatut">
+                        <option value="">Tous les statuts</option>
+                        <option value="attente">En attente</option>
+                        <option value="confirme">Confirmé</option>
+                        <option value="termine">Terminé</option>
+                        <option value="annule">Annulé</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Date</label>
+                    <input type="date" id="filterDate">
+                </div>
+                <div class="filter-group">
+                    <button class="btn" id="resetFilters">
+                        <i class="fas fa-redo"></i> Réinitialiser
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Liste des rendez-vous -->
+        <section class="crud-section">
+            <div class="section-header">
+                <h2 class="section-title">Rendez-vous programmés</h2>
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Rechercher...">
+                    <button id="clearSearch" class="btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="data-table" id="rdvTable">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Patient</th>
+                        <th>Médecin</th>
+                        <th>Date & Heure</th>
+                        <th>Type</th>
+                        <th>Statut</th>
+                        <th>Prix (€)</th>
+                        <th>Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="rdvTableBody">
+                    <!-- Contenu dynamique -->
+                    </tbody>
+                </table>
+                <div class="pagination-container" id="paginationContainer">
+                    <!-- Les boutons seront générés par JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Mini Calendrier -->
+        <section class="crud-section">
+            <h2 class="section-title">Calendrier du mois</h2>
+            <div id="miniCalendar" class="mini-calendar-view">
+                <!-- Calendrier généré par JS -->
+            </div>
+        </section>
+
+        <!-- KPI & Statistiques -->
+        <section class="kpi-section">
+            <h2 class="section-title">Statistiques des Rendez-vous</h2>
+            <div class="kpi-container">
+                <div class="kpi-card">
+                    <h3 style="margin-bottom: 15px; color: #064e3b;">Répartition par statut</h3>
+                    <div class="chart-container">
+                        <canvas id="rdvStatutChart"></canvas>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <h3 style="margin-bottom: 15px; color: #064e3b;">Aujourd'hui</h3>
+                    <div id="todayStats">
+                        <!-- Statistiques du jour -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal Rendez-vous -->
+        <div class="modal" id="rdvModal">
+            <div class="modal-content">
+                <h2 class="modal-title" id="modalTitle">Nouveau Rendez-vous</h2>
+                
+                <form id="rdvForm">
+                    <input type="hidden" id="rdvId">
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rdvPatient">Patient *</label>
+                            <select id="rdvPatient" required>
+                                <option value="">Sélectionner un patient</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="rdvMedecin">Médecin *</label>
+                            <select id="rdvMedecin" required>
+                                <option value="">Sélectionner un médecin</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rdvDate">Date *</label>
+                            <input type="date" id="rdvDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="rdvHeure">Heure *</label>
+                            <input type="time" id="rdvHeure" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rdvType">Type de consultation *</label>
+                            <select id="rdvType" required>
+                                <option value="">Sélectionner</option>
+                                <option value="consultation">Consultation générale</option>
+                                <option value="suivi">Suivi médical</option>
+                                <option value="urgence">Urgence</option>
+                                <option value="operation">Opération</option>
+                                <option value="controle">Contrôle</option>
+                                <option value="examen">Examen</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="rdvDuree">Durée (minutes)</label>
+                            <select id="rdvDuree">
+                                <option value="15">15 min</option>
+                                <option value="30" selected>30 min</option>
+                                <option value="45">45 min</option>
+                                <option value="60">60 min</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rdvPrix">Prix (€)</label>
+                            <input type="number" id="rdvPrix" min="0" step="0.01" value="50">
+                            <small style="color: #64748b; font-size: 12px;">Prix de la consultation</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="rdvStatut">Statut *</label>
+                            <select id="rdvStatut" required>
+                                <option value="attente" selected>En attente</option>
+                                <option value="confirme">Confirmé</option>
+                                <option value="termine">Terminé</option>
+                                <option value="annule">Annulé</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="rdvNotes">Notes / Symptômes</label>
+                        <textarea id="rdvNotes" placeholder="Notes additionnelles..."></textarea>
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" class="btn" id="cancelBtn">Annuler</button>
+                        <button type="submit" class="btn btn-primary">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

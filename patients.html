@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion Hospitalière - Patients</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: #f5f7fa;
+    color: #333;
+    overflow-x: hidden;
+}
+/* Barre de langue discrète */
+
+/* Header droit avec alignement */
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Sélecteur de langue intégré */
+.language-switcher {
+    display: flex;
+    gap: 5px;
+}
+
+.lang-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.3s;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.lang-btn:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.lang-btn.active {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+.lang-btn.active:hover {
+    background: #1e40af;
+    border-color: #1e40af;
+}
+
+/* Boutons CSV */
+.import-export-buttons {
+    display: flex;
+    gap: 10px;
+} 
+
+.welcome-text {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.container {
+    display: flex;
+    min-height: calc(100vh - 50px);
+}
+
+/* Sidebar */
+.sidebar {
+    width: 250px;
+    background: linear-gradient(180deg, #2563eb, #1e40af);
+    color: white;
+    padding: 20px 0;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    transition: all 0.3s ease;
+    z-index: 1000;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+}
+
+.sidebar.collapsed {
+    width: 70px;
+}
+
+.sidebar-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    transition: all 0.3s ease;
+}
+
+.sidebar.collapsed .sidebar-header {
+    padding: 15px 0;
+}
+
+.logo {
+    font-size: 36px;
+    margin-bottom: 10px;
+    transition: all 0.3s ease;
+}
+
+.sidebar.collapsed .logo {
+    font-size: 28px;
+    margin-bottom: 0;
+}
+
+.logo-text {
+    font-size: 20px;
+    font-weight: bold;
+    transition: opacity 0.3s ease;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.sidebar.collapsed .logo-text {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.nav-menu {
+    list-style: none;
+    padding: 20px 0;
+}
+
+.nav-item {
+    margin: 5px 0;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    padding: 15px 25px;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    transition: all 0.3s;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.sidebar.collapsed .nav-link {
+    padding: 15px 20px;
+    justify-content: center;
+}
+
+.nav-link:hover, .nav-link.active {
+    background: rgba(255,255,255,0.1);
+    color: white;
+    border-left: 4px solid white;
+}
+
+.sidebar.collapsed .nav-link:hover,
+.sidebar.collapsed .nav-link.active {
+    border-left: none;
+    border-right: 4px solid white;
+}
+
+.nav-icon {
+    margin-right: 15px;
+    font-size: 18px;
+    width: 24px;
+    text-align: center;
+}
+
+.sidebar.collapsed .nav-icon {
+    margin-right: 0;
+    font-size: 20px;
+}
+
+.nav-text {
+    transition: opacity 0.3s ease;
+    white-space: nowrap;
+}
+
+.sidebar.collapsed .nav-text {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    padding: 30px;
+    transition: margin-left 0.3s;
+    margin-left: 250px;
+    width: calc(100% - 250px);
+    margin-top: 0;
+}
+
+.sidebar.collapsed ~ .main-content {
+    margin-left: 70px;
+    width: calc(100% - 70px);
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.page-title {
+    font-size: 28px;
+    color: #1e293b;
+}
+
+/* Bouton Hamburger */
+.hamburger-btn {
+    background: #f1f5f9;
+    border: 2px solid #e2e8f0;
+    font-size: 20px;
+    color: #2563eb;
+    cursor: pointer;
+    padding: 10px 12px;
+    border-radius: 8px;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 45px;
+    height: 45px;
+}
+
+.hamburger-btn:hover {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+/* Section CRUD */
+.crud-section {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    margin-bottom: 30px;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.section-title {
+    font-size: 22px;
+    color: #1e293b;
+}
+
+/* Barre de recherche */
+.search-container {
+    display: flex;
+    gap: 10px;
+}
+
+#searchInput {
+    padding: 10px 15px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    width: 300px;
+    font-size: 16px;
+}
+
+#searchInput:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* Style du select */
+#sortSelect {
+    padding: 10px 15px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 16px;
+    background-color: #f8fafc;
+    color: #1e293b;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+#sortSelect:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+#clearSearch {
+    padding: 10px 15px;
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#clearSearch:hover {
+    background: #e2e8f0;
+}
+
+/* Boutons d'import/export */
+.import-export-buttons {
+    display: flex;
+    gap: 10px;
+    margin-left: 10px;
+}
+
+.csv-btn {
+    background: #10b981;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+}
+
+.csv-btn:hover {
+    background: #0da271;
+}
+
+.csv-btn.export {
+    background: #3b82f6;
+}
+
+.csv-btn.export:hover {
+    background: #2563eb;
+}
+
+/* Style pour le téléphone */
+.phone-number {
+    font-family: monospace;
+    background: #f8fafc;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+}
+
+.btn-primary {
+    background: #2563eb;
+    color: white;
+}
+
+.btn-primary:hover {
+    background: #1e40af;
+}
+
+/* Table */
+.table-container {
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f8fafc;
+    padding: 20px;
+    text-align: left;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.data-table td {
+    padding: 15px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.data-table tr:hover {
+    background: #f1f5f9;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-edit, .btn-delete {
+    padding: 8px 15px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.btn-edit {
+    background: #10b981;
+    color: white;
+}
+
+.btn-edit:hover {
+    background: #0da271;
+}
+
+.btn-delete {
+    background: #ef4444;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #dc2626;
+}
+
+/* Section KPI */
+.kpi-section {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.kpi-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.kpi-card {
+    padding: 10px;
+}
+
+.chart-container {
+    height: 300px;
+    position: relative;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 1100;
+}
+
+.modal-content {
+    background: white;
+    padding: 60px;
+    width: 90%;
+    max-width: 500px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+.form-group {
+    margin-bottom: 0px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.form-group input, .form-group select {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+/* Styles pour la pagination */
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 20px;
+}
+
+.pagination-btn {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    background: white;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.pagination-btn:hover:not(.disabled) {
+    background: #f1f5f9;
+    border-color: #2563eb;
+}
+
+.pagination-btn.active {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+.pagination-btn.disabled {
+    background: #f8fafc;
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+/* Style pour le bouton de tri */
+.sort-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 4px;
+    transition: background-color 0.3s;
+}
+
+.sort-btn:hover {
+    background-color: #f1f5f9;
+}
+
+/* Overlay pour la sidebar */
+.overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+}
+
+/* Media Queries */
+@media (max-width: 1024px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    
+    .sidebar.active {
+        transform: translateX(0);
+        width: 250px;
+    }
+    
+    .sidebar.collapsed {
+        transform: translateX(-100%);
+    }
+    
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+    
+    .hamburger-btn {
+        display: flex;
+    }
+    
+    .search-container {
+        width: 100%;
+    }
+    
+    #searchInput {
+        width: 100%;
+    }
+    
+    .overlay.active {
+        display: block;
+    }
+    
+    .kpi-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+    
+    .header-left {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .action-buttons {
+        flex-direction: column;
+    }
+    
+    .kpi-container {
+        grid-template-columns: 1fr;
+    }
+}
+    </style>
+</head>
+<body>
+
+
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar collapsed" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-hospital"></i>
+                </div>
+                <div class="logo-text" id="hospitalName">HôpitalCare</div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="dashboard.html" class="nav-link">
+                        <i class="fas fa-tachometer-alt nav-icon"></i>
+                        <span class="nav-text" data-i18n="dashboard">Tableau de bord</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="patients.html" class="nav-link active">
+                        <i class="fas fa-user-injured nav-icon"></i>
+                        <span class="nav-text" data-i18n="patients">Patients</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="medecins.html" class="nav-link">
+                        <i class="fas fa-user-md nav-icon"></i>
+                        <span class="nav-text" data-i18n="doctors">Médecins</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="rendez.html" class="nav-link">
+                        <i class="fas fa-calendar-check nav-icon"></i>
+                        <span class="nav-text" data-i18n="appointments">Rendez-vous</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="urgence.html" class="nav-link">
+                        <i class="fas fa-ambulance nav-icon"></i>
+                        <span class="nav-text" data-i18n="emergencies">Urgences</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="rapport.html" class="nav-link">
+                        <i class="fas fa-chart-bar nav-icon"></i>
+                        <span class="nav-text" data-i18n="reports">Rapports</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+        <!-- Overlay -->
+        <div class="overlay" id="overlay"></div>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Page Header -->
+         <!-- Page Header -->
+<div class="page-header">
+    <div class="header-left">
+        <button class="hamburger-btn" id="hamburgerBtn">
+            <i class="fas fa-bars"></i>
+        </button>
+        <h1 class="page-title" id="pageTitle">Gestion des Patients</h1>
+    </div>
+    
+    <div class="header-right">
+        <!-- Sélecteur de langue ici -->
+        <div class="language-switcher">
+            <button class="lang-btn active" data-lang="fr">
+                <i class="fas fa-globe"></i> FR
+            </button>
+            <button class="lang-btn" data-lang="ar">
+                <i class="fas fa-globe"></i> AR
+            </button>
+        </div>
+        
+        <div style="display: flex; gap: 10px;">
+            <div class="import-export-buttons">
+                <button class="csv-btn" id="importCSV">
+                    <i class="fas fa-file-import"></i> <span data-i18n="importCSV">Importer CSV</span>
+                </button>
+                <button class="csv-btn export" id="exportCSV">
+                    <i class="fas fa-file-export"></i> <span data-i18n="exportCSV">Exporter CSV</span>
+                </button>
+            </div>
+            <button class="btn btn-primary" id="addPatientBtn">
+                <i class="fas fa-plus"></i> <span data-i18n="newPatient">Nouveau Patient</span>
+            </button>
+        </div>
+    </div>
+</div>
+            <!-- Section CRUD -->
+            <section class="crud-section">
+                <div class="section-header">
+                    <h2 class="section-title" data-i18n="patientList">Liste des Patients</h2>
+                    <div class="search-container">
+                        <input type="text" id="searchInput" placeholder="Rechercher un patient..." data-i18n-placeholder="searchPatient">
+                        <button id="clearSearch" class="btn">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <select id="sortSelect" class="btn">
+                        <option value="" data-i18n="sortBy">Trier par...</option>
+                        <option value="nom" data-i18n="name">Nom</option>
+                        <option value="dateAdmission" data-i18n="admissionDate">Date d'admission</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table class="data-table" id="patientsTable">
+                        <thead>
+                            <tr>
+                                <th data-i18n="id">ID</th>
+                                <th>
+                                    <span data-i18n="lastName">Nom</span>
+                                    <button class="sort-btn" data-sort="nom" style="background: none; border: none; margin-left: 5px; cursor: pointer;">
+                                        <i class="fas fa-sort" style="color: #64748b;"></i>
+                                    </button>
+                                </th>
+                                <th data-i18n="firstName">Prénom</th>
+                                <th data-i18n="age">Âge</th>
+                                <th data-i18n="gender">Genre</th>
+                                <th data-i18n="phone">Téléphone</th>
+                                <th data-i18n="service">Service</th>
+                                <th data-i18n="admissionDate">Date Admission</th>
+                                <th data-i18n="actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="patientsTableBody">
+                            <!-- Les patients seront insérés ici par JavaScript -->
+                        </tbody>
+                    </table>
+                    <div class="pagination-container" id="paginationContainer">
+                        <!-- Les boutons seront générés par JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section KPI -->
+            <section class="kpi-section">
+                <h2 class="section-title" style="margin-bottom: 25px;" data-i18n="patientStats">Statistiques des Patients</h2>
+                <div class="kpi-container">
+                    <div class="kpi-card">
+                        <h3 style="margin-bottom: 20px; color: #475569;" data-i18n="serviceDistribution">Répartition par Service</h3>
+                        <div class="chart-container">
+                            <canvas id="patientsByServiceChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <h3 style="margin-bottom: 20px; color: #475569;" data-i18n="quickKPIs">KPI Rapides</h3>
+                        <div id="quickStats">
+                            <!-- Statistiques rapides -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Modal pour ajouter/modifier un patient -->
+            <div class="modal" id="patientModal">
+                <div class="modal-content">
+                    <h2 id="modalTitle" style="margin-bottom: 25px;">Ajouter un Patient</h2>
+                    <form id="patientForm">
+                        <input type="hidden" id="patientId">
+                        
+                        <div class="form-group">
+                            <label for="patientNom" data-i18n="lastName">Nom *</label>
+                            <input type="text" id="patientNom" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="patientPrenom" data-i18n="firstName">Prénom *</label>
+                            <input type="text" id="patientPrenom" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="patientAge" data-i18n="age">Âge *</label>
+                            <input type="number" id="patientAge" min="0" max="120" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="patientGenre" data-i18n="gender">Genre *</label>
+                            <select id="patientGenre" required>
+                                <option value="" data-i18n="select">Sélectionner</option>
+                                <option value="M" data-i18n="male">Masculin</option>
+                                <option value="F" data-i18n="female">Féminin</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="patientTelephone" data-i18n="phone">Téléphone *</label>
+                            <input type="tel" id="patientTelephone" pattern="[0-9]{10}" required>
+                           <small style="color: #64748b; font-size: 12px;">Format: 0612345678</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="patientService" data-i18n="service">Service *</label>
+                            <select id="patientService" required>
+                                <option value="" data-i18n="select">Sélectionner</option>
+                                <option value="Cardiologie" data-i18n="cardiology">Cardiologie</option>
+                                <option value="Pédiatrie" data-i18n="pediatrics">Pédiatrie</option>
+                                <option value="Chirurgie" data-i18n="surgery">Chirurgie</option>
+                                <option value="Urgences" data-i18n="emergency">Urgences</option>
+                                <option value="Maternité" data-i18n="maternity">Maternité</option>
+                                <option value="Neurologie" data-i18n="neurology">Neurologie</option>
+                            </select>
+                        </div>
+                        
+                        <div class="modal-actions">
+                            <button type="button" class="btn" id="cancelBtn" data-i18n="cancel">Annuler</button>
+                            <button type="submit" class="btn btn-primary" id="saveBtn" data-i18n="save">Enregistrer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Input caché pour l'import CSV -->
+    <input type="file" id="csvFileInput" accept=".csv" style="display: none;">
+
+    <!-- SCRIPTS -->
+    <script src="translations.js"></script>
+    <script src="patients.js"></script>
+</body>
+</html>
